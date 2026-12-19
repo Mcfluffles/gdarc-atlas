@@ -11,6 +11,7 @@ const ToggleToken = ({ label, active, onClick, tooltip, className }) => (
   <button
     className={`toggle-token ${active ? 'active' : ''} ${className}`}
     onClick={onClick}
+    aria-pressed={active}
     data-tooltip={tooltip}
   >
     {label}

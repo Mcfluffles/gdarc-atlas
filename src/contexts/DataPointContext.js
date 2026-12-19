@@ -9,6 +9,7 @@ export const DataPointProvider = ({ children }) => {
   const [luminosityData, setLuminosityData] = useState({});
   const [systemNames, setSystemNames] = useState({});
   const [isLoading, setIsLoading] = useState(true);
+  const [records, setRecords] = useState(null);
   const [error, setError] = useState(null);
 
   // Visibility toggle for the overlay
@@ -39,6 +40,7 @@ export const DataPointProvider = ({ children }) => {
         const staticData = await staticResponse.json();
         const freshData = await freshResponse.json();
 
+        setRecords({ universe: freshData, stars: staticData });
         const freshSystemNamesMap = new Map(
             freshData.map(system => [system.SystemId, system.Name])
         );
@@ -105,6 +107,7 @@ export const DataPointProvider = ({ children }) => {
   }, [useRelativeScale, maxValues]);
 
   const contextValue = {
+    records,
     meteorDensityData,
     luminosityData,
     systemNames,

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import UniverseMap from './components/UniverseMap';
-import Sidebar from './components/Sidebar';
 import StandardControls from './components/StandardControls';
 import GatewayControls from './components/GatewayControls';
 import { GraphProvider } from './contexts/GraphContext';
@@ -9,9 +8,9 @@ import { SearchProvider } from './contexts/SearchContext';
 import { CogcOverlayProvider } from './contexts/CogcOverlayContext';
 import { DataPointProvider } from './contexts/DataPointContext';
 import { MapModeProvider, useMapMode, MAP_MODES } from './contexts/MapModeContext';
-import logo from './logo.png';
 import './App.css';
 import './components/FilterCategories.css';
+import './Atlas.css';
 
 const App = () => {
   return (
@@ -32,26 +31,30 @@ const App = () => {
 };
 
 const AppContent = () => {
+  const [toolsOpen, setToolsOpen] = useState(false);
   const { activeMode } = useMapMode();
 
   return (
     <div className="App">
       <header className="App-header">
-        <div className="header-left">
-          <img src={logo} alt="Logo" className="App-logo" />
-          <h1>Taiyi's Prosperous Universe Map</h1>
+        <div className="identity">
+          <div>
+            <a href="https://gdarc.space/">Grand Duchy of Arclight</a>
+            <h1>The Grand Ducal Atlas</h1>
+          </div>
+          <button aria-expanded={toolsOpen} aria-controls="tools" onClick={() => setToolsOpen(!toolsOpen)}>
+            {toolsOpen ? 'Close tools' : 'Map tools'}
+          </button>
         </div>
-        
-        {/* EXCESSIVE COMMENTING: The header center now consumes the entire remaining flex space, allowing StandardControls to organize the UI in a single horizontal swath. The right-hand stack panel was deleted. */}
-        <div className="header-center" style={{ flex: '1 1 auto', justifyContent: 'flex-start', paddingLeft: '10px' }}>
-            {activeMode === MAP_MODES.STANDARD ? <StandardControls /> : <GatewayControls />}
+        <div id="tools" className={toolsOpen ? 'expanded' : ''}>
+          {activeMode === MAP_MODES.STANDARD ? <StandardControls /> : <GatewayControls />}
         </div>
       </header>
       
       <div className="main-content">
         <UniverseMap />
-        <Sidebar />
       </div>
+      <footer>Prosperous Universe · Based on <a href="https://github.com/Taiyi-94/prun_universe_map">Taiyi-94’s map</a></footer>
     </div>
   );
 };

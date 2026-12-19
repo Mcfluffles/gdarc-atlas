@@ -1,0 +1,32 @@
+{
+  "arclight": {
+    "name": "Duchy of Arclight",
+    "designation": null,
+    "color": "#ffcb55",
+    "sectors": {
+      "AM": ["AM-001", "AM-429", "AM-528", "AM-644", "AM-695", "AM-783", "AM-884", "AM-978"],
+      "YW": ["YW-240", "YW-310", "YW-338", "YW-523", "YW-650", "YW-685"],
+      "OY": ["OY-569", "OY-661", "OY-717", "OY-719", "OY-793"]
+    }
+  },
+  "devoid": {
+    "name": "Duchy of Devoid",
+    "designation": "Luminary",
+    "color": "#66ccff",
+    "sectors": {
+      "SL": ["SL-006", "SL-027", "SL-132", "SL-542", "SL-620", "SL-806"],
+      "EL": ["EL-179", "EL-419", "EL-768", "EL-952"],
+      "DC": ["DC-094", "DC-724", "DC-823", "DC-970"]
+    }
+  },
+  "march": {
+    "name": "Duchy of the March",
+    "designation": null,
+    "color": "#ff758d",
+    "sectors": {
+      "UQ": ["UQ-010", "UQ-194", "UQ-328", "UQ-553", "UQ-807", "UQ-875", "UQ-965"],
+      "HM": ["HM-049", "HM-223", "HM-301", "HM-365", "HM-517", "HM-910"],
+      "OF": ["OF-098", "OF-185", "OF-259", "OF-363", "OF-504", "OF-552", "OF-732", "OF-883"]
+    }
+  }
+}

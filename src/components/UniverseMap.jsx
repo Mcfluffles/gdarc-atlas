@@ -1,4 +1,6 @@
 import React, { useEffect, useContext, useRef, useCallback, useState } from 'react';
+import Sidebar from './Sidebar';
+import Territories from './Territories';
 import DataPointOverlay from './DataPointOverlay';
 import GatewayLayer from './GatewayLayer';
 import * as d3 from 'd3';
@@ -24,7 +26,12 @@ const CX_SYSTEMS = [
 ];
 
 const UniverseMap = React.memo(() => {
-  const { graph, planetData, materials, universeData } = useContext(GraphContext);
+  const [members, setMembers] = useState(() => new Map());
+  const [collapsed, setCollapsed] = useState(window.innerWidth < 1100);
+  const revealMap = () => {
+    if (window.matchMedia('(max-width: 1099px), (max-height: 600px)').matches) setCollapsed(true);
+  };
+  const { planetData, materials, universeData } = useContext(GraphContext);
   const { highlightSelectedSystem } = useContext(SelectionContext);
   const { overlayProgram } = useCogcOverlay();
   
@@ -87,16 +94,17 @@ const UniverseMap = React.memo(() => {
   }, [activeMode, gatewayData, highlightSelectedSystem, setOriginById, addPlannedGateway, resetSelection, universeData, getFtlDistance]);
 
   const attachClickEvents = useCallback((g) => {
-    g.selectAll('rect').on('click', function() {
+    g.selectAll('rect[id]').on('click', function() {
       const systemId = d3.select(this).attr('id').replace('#', '');
       handleSystemClick(systemId);
     });
   }, [handleSystemClick]);
 
   useEffect(() => {
-    if (!graph || !graph.edges) return;
+    let cancelled = false;
 
     d3.xml(`${process.env.PUBLIC_URL}/PrUn_universe_map_normalized.svg`).then(data => {
+      if (cancelled) return;
       const svgNode = data.documentElement;
       const container = document.getElementById('map-container');
 
@@ -117,8 +125,6 @@ const UniverseMap = React.memo(() => {
         }
       });
 
-      graphRef.current = { svg, g };
-
       const zoom = d3.zoom()
         .scaleExtent([1, 20])
         .on('zoom', (event) => {
@@ -127,17 +133,14 @@ const UniverseMap = React.memo(() => {
 
       svg.call(zoom);
 
-      addMouseEvents(g, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, universeData, resourceTypeFilter);
-
       svgRef.current = svgNode;
-      graphRef.current = { svg, g };
-
-      attachClickEvents(g);
-      
+      graphRef.current = { svg, g, zoom };
       setMapRenderKey(prev => prev + 1);
     });
 
     return () => {
+      cancelled = true;
+      graphRef.current = null;
       if (svgRef.current) {
         const container = document.getElementById('map-container');
         if (container && container.contains(svgRef.current)) {
@@ -145,8 +148,7 @@ const UniverseMap = React.memo(() => {
         }
       }
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [graph]); 
+  }, []);
 
   useEffect(() => {
     if (graphRef.current) {
@@ -163,7 +165,7 @@ const UniverseMap = React.memo(() => {
       );
       attachClickEvents(graphRef.current.g);
     }
-  }, [searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter]);
+  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter]);
 
   useEffect(() => {
     if (!graphRef.current || !universeData) return;
@@ -174,7 +176,7 @@ const UniverseMap = React.memo(() => {
     } else {
         resetGraphState(null, activeMode, null, null);
     }
-  }, [activeMode, gatewayData, universeData]);
+  }, [mapRenderKey, activeMode, gatewayData, universeData]);
 
   useEffect(() => {
       if (activeMode === MAP_MODES.GATEWAY && graphRef.current) {
@@ -243,12 +245,19 @@ const UniverseMap = React.memo(() => {
 
   useEffect(() => {
     applyCogcOverlay();
-  }, [applyCogcOverlay]);
+  }, [mapRenderKey, applyCogcOverlay]);
 
   return (
-    <div id="map-container">
-      <DataPointOverlay mapRef={graphRef} mapRenderKey={mapRenderKey} />
-      <GatewayLayer mapRef={graphRef} mapRenderKey={mapRenderKey} /> 
+    <div className="map-column">
+      <Territories mapRef={graphRef} mapRenderKey={mapRenderKey}
+        standard={activeMode === MAP_MODES.STANDARD} onMembers={setMembers} onCamera={revealMap} />
+      <div className="map-row">
+        <div id="map-container">
+          <DataPointOverlay mapRef={graphRef} mapRenderKey={mapRenderKey} />
+          <GatewayLayer mapRef={graphRef} mapRenderKey={mapRenderKey} />
+        </div>
+        <Sidebar members={members} isCollapsed={collapsed} setIsCollapsed={setCollapsed} />
+      </div>
     </div>
   );
 });

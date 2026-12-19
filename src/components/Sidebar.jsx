@@ -1,5 +1,6 @@
 import React, { useState, useContext, useMemo, useRef } from 'react';
 import ReactDOM from 'react-dom';
+import duchies from '../territories.json';
 import { ChevronRight, ChevronLeft, Earth, Cloud, Thermometer, Gauge, Weight, Users, X, Plus } from 'lucide-react';
 import { GraphContext } from '../contexts/GraphContext';
 import { SearchContext } from '../contexts/SearchContext';
@@ -294,10 +295,15 @@ const GatewayLegend = () => (
     </div>
 );
 
-const Sidebar = () => {
-  const [isCollapsed, setIsCollapsed] = useState(window.innerWidth < 768);
+const Sidebar = ({ members, isCollapsed, setIsCollapsed }) => {
   const { universeData, planetData, materials, populationData } = useContext(GraphContext);
-  const { selectedSystem } = useContext(SelectionContext);
+  const { selectedSystem, isPathfindingEnabled, highlightSelectedSystem } = useContext(SelectionContext);
+  const member = members.get(selectedSystem);
+  const systems = useMemo(() => Object.values(universeData).map(([system]) => system)
+    .sort((a, b) => a.NaturalId.localeCompare(b.NaturalId)), [universeData]);
+  React.useEffect(() => {
+    if (selectedSystem && !isPathfindingEnabled) setIsCollapsed(false);
+  }, [selectedSystem, isPathfindingEnabled, setIsCollapsed]);
   const { searchMaterial, searchResults, isRelativeThreshold, isCompanySearch } = useContext(SearchContext);
   const { activeMode, gatewayData, removePlannedGateway, candidateList, addPlannedGateway, addDualRoute, setHoveredSystemId } = useMapMode();
   const { overlayProgram } = useCogcOverlay();
@@ -400,12 +406,28 @@ const Sidebar = () => {
     const sortedPlanets = planets ? [...planets].sort((a, b) => a.PlanetNaturalId.localeCompare(b.PlanetNaturalId)) : null;
 
     if (!selectedSystem) {
-        return <div className="placeholder-text" style={{marginTop:'50px'}}>Select a system to view details.</div>;
+      return (
+        <div className="peerages">
+          <h2>Great Peerages</h2>
+          <p>Select a star on the map or choose a system above to see its planets and affiliation.</p>
+          {Object.values(duchies).map(duchy => (
+            <div key={duchy.name}>
+              <strong style={{ color: duchy.color }}>{duchy.name}</strong>
+              <p>Sectors {Object.keys(duchy.sectors).join(' · ')}</p>
+            </div>
+          ))}
+        </div>
+      );
     }
 
     return (
       <>
         <h2>{universeData[selectedSystem] ? universeData[selectedSystem][0].Name : 'No System Selected'}</h2>
+        {member && <div className="affiliation">
+          <strong style={{ color: member.duchy.color }}>{member.duchy.name}</strong>
+          <div>{member.code} · Sector {member.sector}</div>
+          {member.duchy.designation && <div>Alternate designation · {member.duchy.designation}</div>}
+        </div>}
         {sortedPlanets && sortedPlanets.map((planet) => {
           const activeCogc = getActiveCogc(planet);
           const shouldHighlightCard = isCardHighlighted(planet.PlanetNaturalId, planet);
@@ -586,12 +608,25 @@ const Sidebar = () => {
 
   return (
     <div className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
-      <button className="toggle-btn" onClick={toggleSidebar}>
+      <button aria-label="System details" aria-expanded={!isCollapsed} className="toggle-btn" onClick={toggleSidebar}>
         {isCollapsed ? <ChevronLeft /> : <ChevronRight />}
       </button>
       {!isCollapsed && (
         <div className="sidebar-content">
-           {activeMode === MAP_MODES.STANDARD ? renderStandardContent() : renderGatewayContent()}
+          {activeMode === MAP_MODES.STANDARD ? <>
+            <label className="system-picker">
+              System details
+              <select value={selectedSystem || ''} onChange={e => highlightSelectedSystem(e.target.value)}>
+                <option value="" disabled>Choose a system</option>
+                {systems.map(({ SystemId, Name, NaturalId }) => (
+                  <option key={SystemId} value={SystemId}>
+                    {NaturalId}{Name !== NaturalId && ' · ' + Name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {renderStandardContent()}
+          </> : renderGatewayContent()}
         </div>
       )}
     </div>
