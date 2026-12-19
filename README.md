@@ -153,11 +153,9 @@ flags an incomplete layer and logs details to the console.
 
 ## The Void and the Arclight claim
 
-The Atlas shows **The Void (HY)** as a de facto neighbour by default.
-Its profile identifies the Commonwealth of Void. Its seven systems are
-outside the 54 assigned to the three Article IV duchies and have no
-College lookup. The teal boundary and tint identify the neighbour.
-The solid gold frontier retains its existing meaning.
+**The Void (HY)** · **De facto independent state** · **7 systems**
+
+The Void governs its own affairs. It lies outside the three duchies of Arclight.
 
 Select HY-393 and choose **Explore Void**, or open **The Void (HY)** under
 **Neighbours** in the directory. **All duchies** returns to the directory
@@ -171,10 +169,8 @@ In **Legend**, **Neighbours** starts on and **Arclight claim** starts off.
 The switches are independent. The claim adds long amber dashes with
 **Borders** and diagonal hatching with **Shading**. **Labels** controls
 the neutral “The Void · HY” caption. Opening the profile or expanding
-its **Arclight claim** note leaves the map settings unchanged. The note
-records the Grand Ducal Chancery’s assertion of sovereignty and the
-Commonwealth of Void’s non-recognition. Neither layer implies ownership
-of player assets.
+its **Arclight claim** note leaves the map settings unchanged. The note reads
+“The Grand Duchy of Arclight has asserted a claim to the Void.”
 
 ### Revising a designation
 
@@ -183,7 +179,7 @@ needs a unique stable ID, name, short name, caption, status, public
 description, sector, exact codes, expected SectorId and explicit polygonId.
 Only include an optional HTTPS `source` after verifying it is public.
 Keep presentation in [SpecialMap.jsx](src/components/SpecialMap.jsx).
-Use `neighbour` with a named `polity`, `dependency` with an `authority` and
+Use `neighbour` with an optional nonempty `polity`, `dependency` with an `authority` and
 explicit `relationship`, or `special` with its own `label`. The optional
 `claim` object holds a separate `name`, `claimant` and `description`.
 Removing it leaves the neighbour profile and geography intact. Keep these

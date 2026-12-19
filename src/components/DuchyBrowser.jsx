@@ -47,7 +47,7 @@ function SpecialProfile({ entry, select, onFocus }) {
     <h2 tabIndex={-1} className="special-title">{record.name}</h2>
     <div className="special-profile">
       <strong>{record.status}</strong>
-      {record.classification === 'neighbour' && <div>{record.polity}</div>}
+      {record.classification === 'neighbour' && record.polity && <div>{record.polity}</div>}
       {record.classification === 'dependency' && <div>{record.relationship} — {record.authority}</div>}
       {record.classification === 'special' && <div>{record.label}</div>}
       <p>{record.description}</p>
@@ -69,7 +69,6 @@ function SpecialProfile({ entry, select, onFocus }) {
       </div>
       {claim && <details className="claim-note">
         <summary>{claim.name}</summary>
-        <div>Claimant — {claim.claimant}</div>
         <p>{claim.description}</p>
         <p>Use Legend to show the claim on the map.</p>
       </details>}
