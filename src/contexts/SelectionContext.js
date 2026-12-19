@@ -7,6 +7,7 @@ export const SelectionContext = createContext();
 export const SelectionProvider = ({ children }) => {
   const [isPathfindingEnabled, setIsPathfindingEnabled] = useState(false);
   const [selectedSystem, setSelectedSystem] = useState(null);
+  const [selectionRevision, setSelectionRevision] = useState(0);
   const [pathfindingSelection, setPathfindingSelection] = useState([]);
 
   const { findShortestPath } = useContext(GraphContext);
@@ -23,6 +24,8 @@ export const SelectionProvider = ({ children }) => {
 }, []);
 
 const highlightSelectedSystem = useCallback((nextSelectedSystem) => {
+  // An explicit re-selection of the same star also exits a duchy profile.
+  setSelectionRevision(n => n + 1);
   if (isPathfindingEnabled) {
     setPathfindingSelection(prev => {
       let newSelection;
@@ -69,6 +72,7 @@ const highlightSelectedSystem = useCallback((nextSelectedSystem) => {
         isPathfindingEnabled,
         togglePathfinding,
         selectedSystem,
+        selectionRevision,
         pathfindingSelection,
         highlightSelectedSystem
       }}
