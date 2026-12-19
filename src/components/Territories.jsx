@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
+import PoliticalMap from './PoliticalMap';
 import { zoomIdentity } from 'd3';
 import duchies from '../territories.json';
 import { resolveTerritories } from '../utils/territories';
 import { useDataPoints } from '../contexts/DataPointContext';
 
-function fit({ svg, zoom }, members) {
+function fit({ svg, zoom }, { members, borders }) {
   const node = svg.node();
   const box = node.viewBox.baseVal;
   const { width, height } = node.getBoundingClientRect();
   // Default SVG xMidYMid meet leaves extra visible space along one axis.
   const unit = Math.min(width / box.width, height / box.height);
   const points = Array.from(members.values());
+  if (borders) {
+    for (const [x, y] of borders.frontier) points.push({ x, y, radius: 0 });
+  }
   const left = Math.min(...points.map(p => p.x - p.radius));
   const right = Math.max(...points.map(p => p.x + p.radius));
   const top = Math.min(...points.map(p => p.y - p.radius));
@@ -28,6 +32,8 @@ function fit({ svg, zoom }, members) {
 export default function Territories({ mapRef, mapRenderKey, standard, onMembers, onCamera }) {
   const { records, error } = useDataPoints();
   const [enabled, setEnabled] = useState(true);
+  const [borders, setBorders] = useState(true);
+  const [shading, setShading] = useState(true);
   const [result, setResult] = useState(null);
   const cameraUsed = useRef(false);
   const visible = standard && enabled;
@@ -49,7 +55,7 @@ export default function Territories({ mapRef, mapRenderKey, standard, onMembers,
     onMembers(resolved.members);
     if (resolved.errors.length) console.warn('Incomplete Arclight territories', resolved.errors);
     if (!cameraUsed.current && resolved.members.size) {
-      fit(map, resolved.members);
+      fit(map, resolved);
       cameraUsed.current = true;
     }
   }, [mapRef, mapRenderKey, records, onMembers]);
@@ -68,9 +74,10 @@ export default function Territories({ mapRef, mapRenderKey, standard, onMembers,
 
   return (
     <div className="atlas-bar">
+      {visible && <PoliticalMap mapRef={mapRef} geometry={result?.borders} borders={borders} shading={shading} />}
       <button disabled={!result?.members.size} onClick={() => {
         onCamera();
-        fit(mapRef.current, result.members);
+        fit(mapRef.current, result);
       }}>Fit Arclight</button>
       <button disabled={!mapRenderKey} onClick={() => {
         onCamera();
@@ -82,13 +89,24 @@ export default function Territories({ mapRef, mapRenderKey, standard, onMembers,
         <label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Arclight territories</label>
         <details open={window.innerWidth >= 1100}>
           <summary>Legend</summary>
-          <div className="duchies">
-            {Object.values(duchies).map(duchy => (
-              <span key={duchy.name}>
-                <i style={{ borderColor: duchy.color }} />
-                {duchy.name} <b>{result ? Array.from(result.members.values()).filter(m => m.duchy === duchy).length : '…'}</b>
-              </span>
-            ))}
+          <div className="atlas-key">
+            <div className="layer-options">
+              <label><input type="checkbox" checked={borders} onChange={e => setBorders(e.target.checked)} /> Borders</label>
+              <label><input type="checkbox" checked={shading} onChange={e => setShading(e.target.checked)} /> Shading</label>
+            </div>
+            <div className="line-key">
+              <span>Frontier<b className="line-description">, thick gold line</b></span>
+              <span>Duchy<b className="line-description">, thin solid line</b></span>
+              <span>Sector<b className="line-description">, fine dashed line at regional zoom</b></span>
+            </div>
+            <div className="duchies">
+              {Object.values(duchies).map(duchy => (
+                <span key={duchy.name}>
+                  <i style={{ borderColor: duchy.color }} />
+                  {duchy.name} <b>{result ? Array.from(result.members.values()).filter(m => m.duchy === duchy).length : '…'}</b>
+                </span>
+              ))}
+            </div>
           </div>
         </details>
         {(error || !!result?.errors.length) && <span role="status">Arclight overlay incomplete</span>}

@@ -16,9 +16,16 @@ npm start
 
 Open http://localhost:3000. Choose a star or use **System details** to select
 by code. Use **Full universe** and **Fit Arclight** to change the view.
-The territory checkbox only changes the rings. Gateway mode temporarily hides
-them. On small screens open **Map tools** for search and filters. **Advanced
-Options** includes pathfinding, data overlays and gateway planning.
+**Arclight territories** toggles all political graphics while preserving the
+selected system's affiliation in the sidebar. Expand **Legend** to toggle
+**Borders** and **Shading** independently. Turn both off for rings alone.
+The gold line traces the Grand Duchy, thin solid lines separate duchies and
+fine dashes separate their sectors. The dashed lines hide at full-universe
+zoom. Gateway mode temporarily hides all political graphics and restores
+your settings when you return.
+
+On small screens open **Map tools** for search and filters. **Advanced Options**
+includes pathfinding, data overlays and gateway planning.
 
 ```sh
 CI=true npm test -- --watchAll=false --runInBand
@@ -49,6 +56,30 @@ constitutional name. Update the expected counts and exclusions in
 Validation requires a unique matching SystemId in both bundled JSON snapshots
 and one SVG rectangle with that exact ID. The app skips invalid matches,
 flags an incomplete layer and logs details to the console.
+
+## Borders and validation
+
+The Atlas joins each listed SystemId to the SectorId agreed by
+`public/prun_universe_data.json` and `public/systemstars.json`. All members
+of a sector must identify the same polygon in
+`public/PrUn_universe_map_normalized.svg`. The drawing never assigns systems.
+
+[src/utils/borders.js](src/utils/borders.js) corrects three junctions on
+copies of the source polygons. AM and UQ meet the existing OF corner to
+remove a crossing. OF gains the AM/HM corner and SL gains the OF/UQ corner
+to close two triangular gaps. These edits check neighbouring vertices in
+either winding and accept already corrected shapes. The source SVG stays
+unchanged. The renderer temporarily replaces the nine backgrounds and
+traces each undirected edge once beneath the game labels and routes.
+
+Run the test command above after changing membership or replacing the SVG.
+It checks both snapshots, all system centres, the nine polygon joins, the
+closed perimeter, junctions and edge ownership. The reference drawing has
+237 exterior, 29 inter-duchy and 40 intra-duchy segments before joining.
+If geometry fails validation, inspect the console for the affected ID or
+coordinates. Compare the new polygon and its neighbours before revising a
+repair or the expected counts. The Atlas keeps the base map and valid rings,
+and **Fit Arclight** falls back to those rings.
 
 ## Original project notes
 

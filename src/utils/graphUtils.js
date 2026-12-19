@@ -59,7 +59,8 @@ export const resetGraphState = (nextSelectedSystem, activeMode, gatewayData, uni
     }
   });
 
-  svg.selectAll('path').each(function() {
+  // The illustration assigns IDs to jump lanes. Political paths have none.
+  svg.selectAll('path[id]').each(function() {
     d3.select(this)
       .attr('stroke', colors.resetPathStroke)
       .attr('stroke-width', colors.resetPathStrokeWidth);
