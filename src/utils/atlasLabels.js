@@ -173,7 +173,7 @@ export function placeSpecial(labels, entry, geometry, view, obstacles, width) {
           if (Math.abs(offset) >= width / 2) continue;
           const box = bounds(x + offset / scale, y, (width + 9) / (2 * scale), 11 / scale);
           if (!clear(box)) continue;
-          labels.push({ key: record.id, text: record.caption, color: '#ffcf82', size: 15, direction, offset, x, y, box });
+          labels.push({ key: record.id, text: record.caption, color: record.classification === 'neighbour' ? '#99e9dc' : '#ffcf82', size: 15, direction, offset, x, y, box });
           return;
         }
       }

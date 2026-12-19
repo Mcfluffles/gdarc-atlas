@@ -15,12 +15,20 @@ function validRecord(record) {
       id === 'realm' || (record.source !== undefined && !/^https:\/\/[^\s]+$/.test(record.source)) ||
       !Array.isArray(codes) || !codes.length || !codes.every(text)) return false;
   switch (classification) {
-    case 'claim': return text(record.claimant);
+    case 'neighbour': return text(record.polity);
     case 'dependency': return text(record.authority) && text(record.relationship);
     case 'special': return text(record.label);
     default: return false;
   }
 }
+
+// A missing or incomplete assertion never invalidates the neighbour itself.
+function claimFor(record) {
+  const claim = record.claim;
+  return text(claim?.name) && text(claim.claimant) && text(claim.description) ? claim : null;
+}
+
+export const claimLabel = records.filter(validRecord).map(claimFor).find(Boolean)?.name;
 
 // Reserve legend space before the first camera fit, even while snapshots load.
 export const legend = records.filter(validRecord).filter((r, i, all) =>
@@ -71,7 +79,7 @@ export function resolveSpecial(data, { members, borders }, definitions = records
       errors.push('Invalid or duplicate designation');
       continue;
     }
-    entries.set(record.id, { record, systems: new Map(), points: null });
+    entries.set(record.id, { record, claim: claimFor(record), systems: new Map(), points: null });
     for (const code of record.codes) {
       if (assigned.has(code)) errors.push(code + ' already assigned to a duchy');
       else assignments.push({ code, sector: record.sector, record });

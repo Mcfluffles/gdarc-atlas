@@ -2,6 +2,7 @@ import { useId, useLayoutEffect } from 'react';
 import { zoomTransform } from 'd3';
 
 export const symbols = {
+  neighbour: { color: '#77d6c7', description: 'solid teal outline and light tint' },
   claim: { color: '#ffb347', dash: '10 5', angle: 35, description: 'long amber dashes and diagonal hatch' },
   dependency: { color: '#97ded2', dash: '9 4 2 4', angle: 0, description: 'dash-dot perimeter and vertical stripes' },
   special: { color: '#dfb6fa', dash: '2 4', angle: 90, description: 'dotted perimeter and horizontal stripes' }
@@ -18,25 +19,34 @@ export function outsideFrontier(frontier, points) {
     'H' + x + 'Z' + closed(frontier.slice(0, -1));
 }
 
-export default function SpecialMap({ mapRef, entry, frontier, shading, borders }) {
+export default function SpecialMap({ mapRef, entry, frontier, shading, borders, showBase, showClaim }) {
   const prefix = useId().replace(/:/g, '');
   useLayoutEffect(() => {
     const { points, record } = entry;
-    if (!points || (!shading && !borders)) return;
+    if (!points || (!showBase && !showClaim) || (!shading && !borders)) return;
     const { g, svg, zoom } = mapRef.current;
-    const { color, dash, angle } = symbols[record.classification];
     const layer = g.insert('g', '.political-map, text[id^="text_sector-"]')
       .attr('class', 'special-map').attr('pointer-events', 'none').attr('aria-hidden', true);
     const defs = layer.append('defs');
     const clip = prefix + '-outside', hatch = prefix + '-hatch';
     defs.append('clipPath').attr('id', clip).append('path')
       .attr('clip-rule', 'evenodd').attr('d', outsideFrontier(frontier, points));
-    const shape = layer.append('path').attr('d', closed(points)).attr('fill', 'none')
-      .attr('clip-path', 'url(#' + clip + ')');
-    if (borders) shape.attr('stroke', color).attr('stroke-width', 2)
-      .attr('stroke-dasharray', dash).attr('vector-effect', 'non-scaling-stroke');
+    function draw(type) {
+      const { color, dash } = symbols[type];
+      const path = layer.append('path').attr('class', 'atlas-' + type)
+        .attr('d', closed(points)).attr('fill', 'none').attr('clip-path', 'url(#' + clip + ')');
+      if (borders) path.attr('stroke', color).attr('stroke-width', dash ? 2 : 1.6)
+        .attr('stroke-dasharray', dash).attr('vector-effect', 'non-scaling-stroke');
+      return path;
+    }
+    const base = showBase && draw(record.classification);
+    if (base && shading && record.classification === 'neighbour') {
+      base.attr('fill', symbols.neighbour.color).attr('fill-opacity', .14);
+    }
+    const shape = showClaim ? draw('claim') : base;
     let resize;
-    if (shading) {
+    if (shading && (showClaim || record.classification !== 'neighbour')) {
+      const { angle, color } = symbols[showClaim ? 'claim' : record.classification];
       const pattern = defs.append('pattern').attr('id', hatch).attr('patternUnits', 'userSpaceOnUse')
         .attr('width', 10).attr('height', 10);
       pattern.append('path').attr('d', 'M5 0V10').attr('stroke', color)
@@ -61,6 +71,6 @@ export default function SpecialMap({ mapRef, entry, frontier, shading, borders }
       resize?.disconnect();
       layer.remove();
     };
-  }, [prefix, entry, frontier, shading, borders, mapRef]);
+  }, [prefix, entry, frontier, shading, borders, mapRef, showBase, showClaim]);
   return null;
 }

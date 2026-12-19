@@ -4,7 +4,7 @@ import PoliticalMap from './PoliticalMap';
 import { zoomIdentity } from 'd3';
 import duchies from '../territories.json';
 import SpecialMap, { symbols } from './SpecialMap';
-import { legend, resolveSpecial } from '../utils/specialTerritories';
+import { claimLabel, legend, resolveSpecial } from '../utils/specialTerritories';
 import { mapIndex, resolveDuchies } from '../utils/territories';
 import { useDataPoints } from '../contexts/DataPointContext';
 
@@ -38,6 +38,7 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
   const [borders, setBorders] = useState(true);
   const [shading, setShading] = useState(true);
   const [labels, setLabels] = useState(true);
+  const [showClaim, setShowClaim] = useState(false);
   const [showSpecial, setShowSpecial] = useState(true);
   const [result, setResult] = useState(null);
   const cameraUsed = useRef(false);
@@ -84,8 +85,8 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
   const entries = result ? Array.from(result.special.entries.values()) : [];
   return (
     <div className="atlas-bar">
-      {visible && showSpecial && entries.map(entry => (
-        <SpecialMap key={entry.record.id} mapRef={mapRef} entry={entry}
+      {visible && entries.map(entry => (
+        <SpecialMap showBase={showSpecial} showClaim={showClaim && !!entry.claim} key={entry.record.id} mapRef={mapRef} entry={entry}
           frontier={result.borders?.frontier} borders={borders} shading={shading} />
       ))}
       {visible && <PoliticalMap mapRef={mapRef} geometry={result?.borders} borders={borders} shading={shading} />}
@@ -110,7 +111,14 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
               <label><input type="checkbox" checked={shading} onChange={e => setShading(e.target.checked)} /> Shading</label>
               <label><input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} /> Labels</label>
               {!!legend.length && <label><input type="checkbox" checked={showSpecial}
-                onChange={e => setShowSpecial(e.target.checked)} /> Claims &amp; dependencies</label>}
+                onChange={e => setShowSpecial(e.target.checked)} /> Neighbours</label>}
+              {claimLabel && <label className="claim-toggle">
+                <input type="checkbox" checked={showClaim} onChange={e => setShowClaim(e.target.checked)} />
+                <svg width="30" height="12" aria-hidden="true">
+                  <path d="M0 6H30" stroke={symbols.claim.color} strokeWidth="2" strokeDasharray={symbols.claim.dash} />
+                </svg>
+                {claimLabel}
+              </label>}
             </div>
             <div className="line-key">
               <span>Frontier<b className="line-description">, thick gold line</b></span>

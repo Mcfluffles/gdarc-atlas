@@ -426,7 +426,7 @@ describe('duchy navigation', () => {
     for (const system of [systemId('OF-375'), universe.find(s => s.NaturalId.startsWith('HY-')).SystemId]) {
       const view = render(browse(system));
       expect(screen.queryByText('Explore duchy')).toBeNull();
-      expect(Boolean(screen.queryByText('View claim'))).toBe(system !== systemId('OF-375'));
+      expect(Boolean(screen.queryByText('Explore Void'))).toBe(system !== systemId('OF-375'));
       fireEvent.click(button('All duchies'));
       fireEvent.click(button(/Back to/));
       expect(button('All duchies')).toHaveFocus();
@@ -474,7 +474,11 @@ describe('duchy navigation', () => {
     const view = render(browse(null));
     fireEvent.click(button(/The Void/));
     expect(screen.getByRole('heading', { name: 'The Void (HY)' })).toHaveFocus();
-    expect(screen.getByText(/Commonwealth of Void does not recognise/)).toBeInTheDocument();
+    expect(screen.getByText('De facto neighbour')).toBeInTheDocument();
+    expect(screen.getByText('Commonwealth of Void')).toBeInTheDocument();
+    expect(screen.queryByText('View claim')).toBeNull();
+    fireEvent.click(screen.getByText('Arclight claim'));
+    expect(screen.getByText(/Commonwealth of Void does not recognise/)).toBeVisible();
     fireEvent.click(button('Focus Void'));
     expect(focus).toHaveBeenCalledWith(special.entries.get('void'));
     fireEvent.click(button(/Back to All duchies/));
@@ -483,14 +487,14 @@ describe('duchy navigation', () => {
     const selected = systemId('HY-393');
     const { rerender } = render(browse(selected, true));
     expect(screen.getByText('Planet cards')).toBeInTheDocument();
-    fireEvent.click(button('View claim'));
+    fireEvent.click(button('Explore Void'));
     expect(screen.getByText(/Turn off Pathfinding/)).toBeInTheDocument();
     for (const code of records[0].codes) expect(button(code)).toBeDisabled();
     fireEvent.click(button(/Back to HY-393/));
-    expect(button('View claim')).toHaveFocus();
+    expect(button('Explore Void')).toHaveFocus();
     expect(select).not.toHaveBeenCalled();
     rerender(browse(selected));
-    fireEvent.click(button('View claim'));
+    fireEvent.click(button('Explore Void'));
     for (const code of records[0].codes) {
       fireEvent.click(button(code));
       expect(select).toHaveBeenLastCalledWith(systemId(code));
@@ -498,10 +502,10 @@ describe('duchy navigation', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  test('incomplete claim retains other choices but cannot focus', () => {
+  test('incomplete neighbour retains other choices but cannot focus', () => {
     const missing = resolveSpecial(mapIndex(universe, stars.filter(s => s.NaturalId !== 'HY-239'), svg), main);
     render(browse(systemId('HY-393'), false, members, missing));
-    fireEvent.click(button('View claim'));
+    fireEvent.click(button('Explore Void'));
     expect(button('Focus Void')).toBeDisabled();
     expect(screen.getByText(/7 systems · 6 available/)).toBeInTheDocument();
     expect(screen.getByText('HY-239 · Unavailable')).toBeInTheDocument();
@@ -513,7 +517,7 @@ describe('duchy navigation', () => {
 describe('special geography', () => {
   const main = resolve();
   const data = mapIndex(universe, stars, svg);
-  const [claim] = records;
+  const [neighbour] = records;
   const hy = universe.find(s => s.NaturalId === 'HY-393');
   const result = resolveSpecial(data, main);
   const { points } = result.entries.get('void');
@@ -521,7 +525,7 @@ describe('special geography', () => {
   test('only the exact seven HY centres are inside the eight-sided source polygon', () => {
     expect(records).toHaveLength(1);
     expect(result.errors).toEqual([]);
-    expect(claim).toMatchObject({
+    expect(neighbour).toMatchObject({
       id: 'void', sector: 'HY', sectorId: 'sector-110', polygonId: 'sector-sector-110',
       codes: ['HY-239', 'HY-393', 'HY-456', 'HY-608', 'HY-784', 'HY-865', 'HY-976']
     });
@@ -536,21 +540,21 @@ describe('special geography', () => {
     });
     for (const id of inside) {
       expect(main.members.has(id)).toBe(false);
-      expect(result.lookup.get(id)).toBe(claim);
+      expect(result.lookup.get(id)).toBe(neighbour);
     }
-    expect(inside.map(id => data.sources[0].ids.get(id)[0].NaturalId).sort()).toEqual(claim.codes);
+    expect(inside.map(id => data.sources[0].ids.get(id)[0].NaturalId).sort()).toEqual(neighbour.codes);
   });
 
   test('rejects ambiguous, foreign, missing and inconsistent members locally', () => {
     for (const change of [
-      { codes: [...claim.codes, 'HY-393'] }, { codes: [...claim.codes, 'SL-806'] },
-      { codes: claim.codes.slice(1) }, { sectorId: 'sector-40' }, { polygonId: 'sector-110' }
+      { codes: [...neighbour.codes, 'HY-393'] }, { codes: [...neighbour.codes, 'SL-806'] },
+      { codes: neighbour.codes.slice(1) }, { sectorId: 'sector-40' }, { polygonId: 'sector-110' }
     ]) {
-      const bad = resolveSpecial(data, main, [{ ...claim, ...change }]);
+      const bad = resolveSpecial(data, main, [{ ...neighbour, ...change }]);
       expect(bad.errors.length).toBeGreaterThan(0);
       expect(bad.entries.get('void').points).toBeNull();
     }
-    expect(resolveSpecial(data, main, [claim, claim]).entries.size).toBe(0);
+    expect(resolveSpecial(data, main, [neighbour, neighbour]).entries.size).toBe(0);
     for (const rows of [
       universe.filter(r => r !== hy), [...universe, hy],
       universe.map(r => r === hy ? { ...hy, SectorId: 'sector-40' } : r)
@@ -581,17 +585,26 @@ describe('special geography', () => {
     expect(bad.lookup.size).toBe(['star', 'coordinate'].includes(kind) ? 6 : 7);
   });
 
+  test('the neighbour resolves independently of any territorial claim', () => {
+    for (const claim of [undefined, { name: 'Incomplete' }]) {
+      const local = resolveSpecial(data, main, [{ ...neighbour, claim }]);
+      expect(local.entries.get('void').claim).toBeNull();
+      expect(local.entries.get('void').points).toEqual(points);
+      expect(local.lookup.size).toBe(7);
+    }
+  });
+
   test('future classifications require explicit facts and distinct line and hatch styles', () => {
-    const fixture = { ...claim, id: 'example', name: 'Fixture', status: 'Test', claimant: undefined };
-    for (const classification of ['unknown', 'claim', 'dependency', 'special']) {
+    const fixture = { ...neighbour, id: 'example', name: 'Fixture', status: 'Test', claim: undefined, polity: undefined };
+    for (const classification of ['unknown', 'claim', 'neighbour', 'dependency', 'special']) {
       expect(resolveSpecial(data, main, [{ ...fixture, classification }]).entries.size).toBe(0);
     }
     for (const change of [
       { classification: 'dependency', authority: 'Example', relationship: 'Test relationship' },
       { classification: 'special', label: 'Test designation' }
     ]) expect(resolveSpecial(data, main, [{ ...fixture, ...change }]).errors).toEqual([]);
-    expect(new Set(Object.values(symbols).map(s => s.dash)).size).toBe(3);
-    expect(new Set(Object.values(symbols).map(s => s.angle)).size).toBe(3);
+    expect(new Set(Object.values(symbols).map(s => s.dash)).size).toBe(4);
+    expect(new Set(Object.values(symbols).map(s => s.angle)).size).toBe(4);
   });
 
   test('the same even-odd clip protects SL, UQ and EL across switches and remounts', () => {
@@ -615,6 +628,15 @@ describe('special geography', () => {
         expect(d3.polygonContains(main.borders.frontier, point)).toBe(true);
       }
     };
+    expect(screen.getByLabelText('Neighbours')).toBeChecked();
+    expect(screen.getByLabelText('Arclight claim')).not.toBeChecked();
+    expect(count('.atlas-neighbour')).toBe(1);
+    expect(count('.atlas-claim, .special-map pattern')).toBe(0);
+    expect(map.select('[data-caption="void"]').text()).toBe('The Void · HY');
+    toggle('Arclight claim');
+    expect(count('.atlas-claim')).toBe(1);
+    expect(map.select('.atlas-claim').attr('clip-path')).toBe(map.select('.atlas-neighbour').attr('clip-path'));
+    expect(map.select('.atlas-claim').attr('d')).toBe(map.select('.atlas-neighbour').attr('d'));
     check();
     const listener = 'zoom.' + map.select('.special-map pattern').attr('id').replace('-hatch', '');
     expect(zoom.on(listener)).toBeDefined();
@@ -629,12 +651,16 @@ describe('special geography', () => {
     toggle('Shading');
     check();
     expect(map.select('.special-map > path').attr('stroke')).toBeNull();
-    toggle('Claims & dependencies');
+    toggle('Neighbours');
+    expect(count('.atlas-neighbour')).toBe(0);
+    expect(count('.atlas-claim')).toBe(1);
+    toggle('Arclight claim');
     expect(count('.special-map, [data-caption="void"]')).toBe(0);
     update(false);
     update(true);
     expect(count('.special-map')).toBe(0);
-    toggle('Claims & dependencies');
+    toggle('Neighbours');
+    toggle('Arclight claim');
     toggle('Borders');
     for (let i = 0; i < 2; i++) {
       check();

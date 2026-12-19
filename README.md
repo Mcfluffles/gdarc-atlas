@@ -151,27 +151,30 @@ Validation requires a unique matching SystemId in both bundled JSON snapshots
 and one SVG rectangle with that exact ID. The app skips invalid matches,
 flags an incomplete layer and logs details to the console.
 
-## The Void and special territorial designations
+## The Void and the Arclight claim
 
-The 54 systems assigned to the three duchies remain separate from the
-seven systems of **The Void (HY)**. The Grand Ducal Chancery has asserted
-sovereignty over the Void. The Commonwealth of Void does not recognise
-that claim. HY falls outside the three duchies defined in Article IV.
-The claim conveys no ownership of player assets and has no College lookup.
+The Atlas shows **The Void (HY)** as a de facto neighbour by default.
+Its profile identifies the Commonwealth of Void. Its seven systems are
+outside the 54 assigned to the three Article IV duchies and have no
+College lookup. The teal boundary and tint identify the neighbour.
+The solid gold frontier retains its existing meaning.
 
-Select HY-393 and choose **View claim**, or open **Claims & dependencies**
-below the three Great Peerages in the directory. **All duchies** returns
-to the directory from any selected system. **Focus Void** fits the sector
-and reveals the map on a phone. Reopen **System details** to resume the
-profile. **Back** restores the previous panel and focus, while **Fit Arclight**
-restores the regional view. During pathfinding you can browse
-and focus without adding waypoints.
+Select HY-393 and choose **Explore Void**, or open **The Void (HY)** under
+**Neighbours** in the directory. **All duchies** returns to the directory
+from any selected system. **Focus Void** fits the sector and reveals the
+map on a phone. Reopen **System details** to resume the profile. **Back**
+restores the previous panel and focus. **Fit Arclight** restores the
+regional view. During pathfinding you can browse and focus without adding
+waypoints.
 
-In **Legend**, toggle **Claims & dependencies** independently of the three
-duchies. **Borders** controls the long amber dashes, **Shading** the diagonal
-gold hatch, and **Labels** the “The Void · Claimed” callout where space
-permits. The solid gold frontier and fine sector dashes retain their
-original meanings. Hiding graphics leaves textual status available.
+In **Legend**, **Neighbours** starts on and **Arclight claim** starts off.
+The switches are independent. The claim adds long amber dashes with
+**Borders** and diagonal hatching with **Shading**. **Labels** controls
+the neutral “The Void · HY” caption. Opening the profile or expanding
+its **Arclight claim** note leaves the map settings unchanged. The note
+records the Grand Ducal Chancery’s assertion of sovereignty and the
+Commonwealth of Void’s non-recognition. Neither layer implies ownership
+of player assets.
 
 ### Revising a designation
 
@@ -180,8 +183,10 @@ needs a unique stable ID, name, short name, caption, status, public
 description, sector, exact codes, expected SectorId and explicit polygonId.
 Only include an optional HTTPS `source` after verifying it is public.
 Keep presentation in [SpecialMap.jsx](src/components/SpecialMap.jsx).
-Use `claim` with a named `claimant`, `dependency` with an `authority` and
-explicit `relationship`, or `special` with its own `label`. Keep these
+Use `neighbour` with a named `polity`, `dependency` with an `authority` and
+explicit `relationship`, or `special` with its own `label`. The optional
+`claim` object holds a separate `name`, `claimant` and `description`.
+Removing it leaves the neighbour profile and geography intact. Keep these
 records separate from Article IV assignments and the College contract.
 
 HY lists HY-239, HY-393, HY-456, HY-608, HY-784, HY-865 and HY-976.
