@@ -1,3 +1,5 @@
+import { parsePoints, repairJunction, classifyEdges } from './utils/borders';
+import { resetGraphState } from './utils/graphUtils';
 import fs from 'fs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as d3 from 'd3';
@@ -65,36 +67,177 @@ test('path IDs containing a missing rectangle ID cannot replace it', () => {
   expect(resolve(universe, copy).errors.join()).toMatch(/AM-783.*0 nodes/);
 });
 
-test('D3 camera and layer survive toggles, rerenders and mode changes', () => {
-  const node = svg.cloneNode(true);
+function renderMap(node = svg.cloneNode(true), records = { universe, stars }) {
+  const container = document.createElement('div');
+  container.id = 'map-container';
+  document.body.appendChild(container);
+  container.appendChild(node);
   Object.defineProperty(node, 'viewBox', { value: { baseVal: { x: -1200, y: -1200, width: 2450, height: 2494 } } });
   node.getBoundingClientRect = () => ({ width: 1100, height: 700 });
   const zoom = d3.zoom().extent([[0, 0], [1100, 700]]).scaleExtent([1, 20]);
   const mapRef = { current: { svg: d3.select(node).call(zoom), g: d3.select(node), zoom } };
   const onMembers = jest.fn();
-  const ui = standard => (
-    <DataPointContext.Provider value={{ records: { universe, stars } }}>
+  const ui = (standard, data) => (
+    <DataPointContext.Provider value={{ records: data }}>
       <Territories {...{ mapRef, onMembers, standard }} mapRenderKey={1} onCamera={jest.fn()} />
     </DataPointContext.Provider>
   );
-  const { rerender, unmount } = render(ui(true));
-  const markers = () => node.querySelectorAll('.territories circle').length;
+  const { rerender, unmount } = render(ui(true, records));
+  return {
+    node, zoom, onMembers,
+    update: (standard, data = records) => rerender(ui(standard, data)),
+    dispose: () => { unmount(); container.remove(); }
+  };
+}
+
+test('fitting, pan, route reset and layer preferences survive rerenders and mode changes', () => {
+  const { node, zoom, update, dispose, onMembers } = renderMap();
+  const count = selector => node.querySelectorAll(selector).length;
+  const layers = (rings, lines, fills) => {
+    expect(count('.territories circle')).toBe(rings);
+    expect(count('.territories')).toBe(Number(!!rings));
+    expect(count('.political-map')).toBe(Number(!!(lines || fills)));
+    expect(count('.atlas-replaced')).toBe(lines || fills ? 9 : 0);
+    expect(count('.atlas-borders')).toBe(lines);
+    expect(count('.atlas-shading')).toBe(fills);
+    expect(!!zoom.on('zoom.borders')).toBe(!!lines);
+  };
+  const toggle = label => fireEvent.click(screen.getByLabelText(label));
   const fitted = d3.zoomTransform(node);
   expect(fitted.k).toBeGreaterThan(1);
-  expect(markers()).toBe(54);
+  layers(54, 1, 1);
+  const lane = node.querySelector('path[id]');
+  lane.setAttribute('stroke', 'red');
+  resetGraphState(null, 'STANDARD');
+  expect(lane.getAttribute('stroke')).toBe('#6e7980');
+  expect(count('.political-map path[stroke]')).toBe(0);
+  expect(node.querySelector('.atlas-sector')).not.toHaveAttribute('display');
   fireEvent.click(screen.getByText('Full universe'));
-  fireEvent.click(screen.getByLabelText('Arclight territories'));
-  expect(markers()).toBe(0);
-  fireEvent.click(screen.getByLabelText('Arclight territories'));
-  expect(markers()).toBe(54);
-  rerender(ui(false));
-  expect(markers()).toBe(0);
-  rerender(ui(true));
-  expect(node.querySelectorAll('.territories')).toHaveLength(1);
-  expect(markers()).toBe(54);
   expect(d3.zoomTransform(node).k).toBe(1);
+  expect(node.querySelector('.atlas-sector')).toHaveAttribute('display', 'none');
+  const moved = d3.zoomIdentity.translate(64, 22).scale(5);
+  d3.select(node).call(zoom.transform, moved);
+  toggle('Borders');
+  layers(54, 0, 1);
+  toggle('Shading');
+  layers(54, 0, 0);
+  toggle('Borders');
+  layers(54, 1, 0);
+  toggle('Arclight territories');
+  layers(0, 0, 0);
+  toggle('Arclight territories');
+  layers(54, 1, 0);
+  for (let i = 0; i < 2; i++) {
+    update(false);
+    layers(0, 0, 0);
+    update(true);
+    layers(54, 1, 0);
+  }
+  toggle('Shading');
+  layers(54, 1, 1);
+  expect(onMembers).toHaveBeenCalledTimes(1);
+  update(true, { universe, stars });
+  expect(d3.zoomTransform(node)).toEqual(moved);
   fireEvent.click(screen.getByText('Fit Arclight'));
   expect(d3.zoomTransform(node)).toEqual(fitted);
-  unmount();
-  expect(markers()).toBe(0);
+  dispose();
+  layers(0, 0, 0);
+  expect(zoom.on('start.territories')).toBeUndefined();
+});
+
+test('a camera action before the snapshots arrive takes precedence over initial fit', () => {
+  const { node, update, dispose } = renderMap(svg.cloneNode(true), null);
+  fireEvent.click(screen.getByText('Full universe'));
+  update(true, { universe, stars });
+  expect(d3.zoomTransform(node).k).toBe(1);
+  expect(node.querySelector('.atlas-frontier')).toBeTruthy();
+  dispose();
+});
+
+test.each(['polygon', 'record'])('missing %s falls back to fitting valid rings', missing => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const copy = svg.cloneNode(true);
+  if (missing === 'polygon') copy.querySelector('#sector-39').remove();
+  const data = missing === 'record' ? stars.filter(s => s.SystemId !== arclight.SystemId) : stars;
+  const { node, dispose } = renderMap(copy, { universe, stars: data });
+  expect(node.querySelectorAll('.territories circle')).toHaveLength(missing === 'record' ? 53 : 54);
+  expect(node.querySelector('.political-map, .atlas-replaced')).toBeNull();
+  expect(screen.getByRole('status')).toHaveTextContent('incomplete');
+  expect(warn).toHaveBeenCalled();
+  warn.mockRestore();
+  expect(d3.zoomTransform(node).k).toBeGreaterThan(1);
+  dispose();
+});
+
+test('the nine source sectors tile one frontier and contain exactly their assigned centres', () => {
+  const { borders, members } = resolve();
+  const { edges, sectors, frontier, ducal, sector } = borders;
+  expect(Object.fromEntries(sectors.map(s => [s.sector, s.id]))).toEqual({
+    AM: 'sector-39', YW: 'sector-42', OY: 'sector-45',
+    SL: 'sector-40', EL: 'sector-43', DC: 'sector-44',
+    UQ: 'sector-41', HM: 'sector-37', OF: 'sector-38'
+  });
+  const key = (a, b) => [String(a), String(b)].sort().join('|');
+  const lines = { frontier: [frontier], ducal, sector };
+  const counts = { frontier: 237, ducal: 29, sector: 40 };
+  expect(frontier[0]).toEqual(frontier[frontier.length - 1]);
+  expect(new Set(frontier.map(String)).size).toBe(237);
+  expect(Math.abs(d3.polygonArea(frontier))).toBeCloseTo(d3.sum(sectors, s => d3.polygonArea(s.points)), 6);
+  expect(new Set(edges.map(e => key(e.a, e.b))).size).toBe(edges.length);
+  for (const [kind, paths] of Object.entries(lines)) {
+    const segments = edges.filter(e => e.kind === kind);
+    expect(segments).toHaveLength(counts[kind]);
+    expect(segments.every(e => e.owners.length === (kind === 'frontier' ? 1 : 2))).toBe(true);
+    const traced = paths.flatMap(line => line.slice(1).map((p, i) => key(line[i], p)));
+    expect(traced.sort()).toEqual(segments.map(e => key(e.a, e.b)).sort());
+  }
+  for (const [pair, kind] of [['AM,YW', 'sector'], ['AM,UQ', 'ducal'], ['EL,SL', 'sector']]) {
+    expect(edges.find(e => e.owners.map(o => o.sector).sort().join() === pair).kind).toBe(kind);
+  }
+  const centres = [...svg.querySelectorAll('rect[id]')].filter(n => n.id !== 'rect1');
+  expect(centres).toHaveLength(universe.length);
+  for (const rect of centres) {
+    const value = name => +rect.getAttribute(name);
+    const point = [value('x') + value('width') / 2, value('y') + value('height') / 2];
+    const matches = sectors.filter(s => d3.polygonContains(s.points, point));
+    const member = members.get(rect.id);
+    expect(matches.map(s => s.sector)).toEqual(member ? [member.sector] : []);
+  }
+});
+
+test('junctions are guarded, reversible in winding and idempotent on copies', () => {
+  expect(parsePoints(' 1,-2 3,4  5,6 1,-2 ')).toEqual([[1,-2],[3,4],[5,6]]);
+  for (const id of ['sector-38', 'sector-39', 'sector-40', 'sector-41']) {
+    const source = parsePoints(svg.querySelector('#' + id).getAttribute('points'));
+    const original = JSON.stringify(source);
+    const corrected = repairJunction(id, source);
+    expect(repairJunction(id, corrected)).toEqual(corrected);
+    expect(repairJunction(id, source.slice().reverse())).toEqual(corrected);
+    expect(JSON.stringify(source)).toBe(original);
+    expect(() => repairJunction(id, [[0,0], [1,0], [1,1]])).toThrow(/junction/);
+  }
+  const triangle = { points: [[0,0], [1,0], [1,1]] };
+  expect(() => classifyEdges([triangle, triangle])).toThrow(/ambiguous/);
+  expect(() => classifyEdges([{ points: [[0,0], [2,2], [0,2], [3,0]] }])).toThrow(/crossing/);
+});
+
+test.each([null, '1,2 2,3 3,4', 'NaN,0 1,2 3,4', '1,0 1,0 2,3', '1,2 3'])(
+  'absent or malformed polygon (%s) preserves all rings without drawing borders', points => {
+    const copy = svg.cloneNode(true);
+    const polygon = copy.querySelector('#sector-42');
+    if (points === null) polygon.remove();
+    else polygon.setAttribute('points', points);
+    const { errors, members, borders } = resolve(universe, copy);
+    expect(errors.join()).toMatch(/YW.*sector-42/);
+    expect(members.size).toBe(54);
+    expect(borders).toBeNull();
+  }
+);
+
+test('disputed sector IDs and duplicate polygons cannot silently substitute geometry', () => {
+  const rows = universe.map(s => s === arclight ? { ...s, SectorId: 'sector-40' } : s);
+  expect(resolve(rows).errors.join()).toMatch(/AM-783.*SectorId/);
+  const copy = svg.cloneNode(true);
+  copy.appendChild(copy.querySelector('#sector-39').cloneNode());
+  expect(resolve(universe, copy).errors.join()).toMatch(/sector-39.*2 matching/);
 });

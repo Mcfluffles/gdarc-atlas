@@ -1,3 +1,4 @@
+import { buildBorders } from './borders';
 import duchies from '../territories.json';
 
 function index(rows, key) {
@@ -66,7 +67,17 @@ export function resolveTerritories(universe, stars, svg, definitions = duchies) 
       errors.push(`${code}: invalid SVG rectangle geometry for ${id}`);
       continue;
     }
-    members.set(id, { ...entry, x: x + w / 2, y: y + h / 2, radius: Math.max(w, h) / 2 + 4 });
+    const [primary, enriched] = sources.map(source => source.ids.get(id)[0].SectorId);
+    const sectorId = primary === enriched ? primary : null;
+    members.set(id, { ...entry, sectorId, x: x + w / 2, y: y + h / 2, radius: Math.max(w, h) / 2 + 4 });
   }
-  return { members, errors };
+  let borders = null;
+  if (!errors.length) {
+    try {
+      borders = buildBorders(members, nodes);
+    } catch (error) {
+      errors.push(`Arclight borders: ${error.message}`);
+    }
+  }
+  return { members, errors, borders };
 }

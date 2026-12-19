@@ -131,6 +131,13 @@ const UniverseMap = React.memo(() => {
           g.attr('transform', event.transform);
         });
 
+      // D3 routes a double tap through its double-click handler with a
+      // touchend event. Rapid system picks must not also zoom the camera.
+      const defaultFilter = zoom.filter();
+      zoom.filter(event => {
+        const doubleTap = event.type === 'touchend' || event.type === 'dblclick';
+        return defaultFilter(event) && !(doubleTap && event.target.matches('rect[id]:not(#rect1)'));
+      });
       svg.call(zoom);
 
       svgRef.current = svgNode;
