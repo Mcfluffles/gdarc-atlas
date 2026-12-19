@@ -22,9 +22,9 @@ export function resolveTerritories(universe, stars, svg, definitions = duchies) 
     file, codes: index(rows, 'NaturalId'), ids: index(rows, 'SystemId')
   }));
 
-  const entries = Object.values(definitions).flatMap(duchy =>
+  const entries = Object.entries(definitions).flatMap(([duchyKey, duchy]) =>
     Object.entries(duchy.sectors).flatMap(([sector, codes]) =>
-      codes.map(code => ({ code, sector, duchy }))
+      codes.map(code => ({ code, sector, duchyKey, duchy }))
     )
   );
   for (const [code, assignments] of index(entries, 'code')) {

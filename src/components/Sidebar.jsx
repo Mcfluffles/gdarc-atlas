@@ -1,6 +1,6 @@
 import React, { useState, useContext, useMemo, useRef } from 'react';
 import ReactDOM from 'react-dom';
-import duchies from '../territories.json';
+import DuchyBrowser from './DuchyBrowser';
 import { ChevronRight, ChevronLeft, Earth, Cloud, Thermometer, Gauge, Weight, Users, X, Plus } from 'lucide-react';
 import { GraphContext } from '../contexts/GraphContext';
 import { SearchContext } from '../contexts/SearchContext';
@@ -297,13 +297,13 @@ const GatewayLegend = () => (
 
 const Sidebar = ({ members, isCollapsed, setIsCollapsed }) => {
   const { universeData, planetData, materials, populationData } = useContext(GraphContext);
-  const { selectedSystem, isPathfindingEnabled, highlightSelectedSystem } = useContext(SelectionContext);
-  const member = members.get(selectedSystem);
+  const { selectedSystem, selectionRevision, isPathfindingEnabled, highlightSelectedSystem } = useContext(SelectionContext);
+  const picker = useRef(null);
   const systems = useMemo(() => Object.values(universeData).map(([system]) => system)
     .sort((a, b) => a.NaturalId.localeCompare(b.NaturalId)), [universeData]);
   React.useEffect(() => {
     if (selectedSystem && !isPathfindingEnabled) setIsCollapsed(false);
-  }, [selectedSystem, isPathfindingEnabled, setIsCollapsed]);
+  }, [selectedSystem, selectionRevision, isPathfindingEnabled, setIsCollapsed]);
   const { searchMaterial, searchResults, isRelativeThreshold, isCompanySearch } = useContext(SearchContext);
   const { activeMode, gatewayData, removePlannedGateway, candidateList, addPlannedGateway, addDualRoute, setHoveredSystemId } = useMapMode();
   const { overlayProgram } = useCogcOverlay();
@@ -401,33 +401,12 @@ const Sidebar = ({ members, isCollapsed, setIsCollapsed }) => {
 
   // --- Render Functions ---
 
-  const renderStandardContent = () => {
+  const renderPlanets = () => {
     const planets = selectedSystem ? planetData[selectedSystem] : null;
     const sortedPlanets = planets ? [...planets].sort((a, b) => a.PlanetNaturalId.localeCompare(b.PlanetNaturalId)) : null;
 
-    if (!selectedSystem) {
-      return (
-        <div className="peerages">
-          <h2>Great Peerages</h2>
-          <p>Select a star on the map or choose a system above to see its planets and affiliation.</p>
-          {Object.values(duchies).map(duchy => (
-            <div key={duchy.name}>
-              <strong style={{ color: duchy.color }}>{duchy.name}</strong>
-              <p>Sectors {Object.keys(duchy.sectors).join(' · ')}</p>
-            </div>
-          ))}
-        </div>
-      );
-    }
-
     return (
       <>
-        <h2>{universeData[selectedSystem] ? universeData[selectedSystem][0].Name : 'No System Selected'}</h2>
-        {member && <div className="affiliation">
-          <strong style={{ color: member.duchy.color }}>{member.duchy.name}</strong>
-          <div>{member.code} · Sector {member.sector}</div>
-          {member.duchy.designation && <div>Alternate designation · {member.duchy.designation}</div>}
-        </div>}
         {sortedPlanets && sortedPlanets.map((planet) => {
           const activeCogc = getActiveCogc(planet);
           const shouldHighlightCard = isCardHighlighted(planet.PlanetNaturalId, planet);
@@ -611,12 +590,12 @@ const Sidebar = ({ members, isCollapsed, setIsCollapsed }) => {
       <button aria-label="System details" aria-expanded={!isCollapsed} className="toggle-btn" onClick={toggleSidebar}>
         {isCollapsed ? <ChevronLeft /> : <ChevronRight />}
       </button>
-      {!isCollapsed && (
-        <div className="sidebar-content">
-          {activeMode === MAP_MODES.STANDARD ? <>
+      <div className="sidebar-content" hidden={isCollapsed}>
+        {activeMode === MAP_MODES.STANDARD ? <>
+          {!isCollapsed && (
             <label className="system-picker">
               System details
-              <select value={selectedSystem || ''} onChange={e => highlightSelectedSystem(e.target.value)}>
+              <select ref={picker} value={selectedSystem || ''} onChange={e => highlightSelectedSystem(e.target.value)}>
                 <option value="" disabled>Choose a system</option>
                 {systems.map(({ SystemId, Name, NaturalId }) => (
                   <option key={SystemId} value={SystemId}>
@@ -625,10 +604,11 @@ const Sidebar = ({ members, isCollapsed, setIsCollapsed }) => {
                 ))}
               </select>
             </label>
-            {renderStandardContent()}
-          </> : renderGatewayContent()}
-        </div>
-      )}
+          )}
+          <DuchyBrowser key={selectionRevision} members={members} visible={!isCollapsed}
+            renderPlanets={renderPlanets} picker={picker} />
+        </> : !isCollapsed && renderGatewayContent()}
+      </div>
     </div>
   );
 };

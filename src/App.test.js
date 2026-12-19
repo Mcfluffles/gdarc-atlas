@@ -1,3 +1,7 @@
+import DuchyBrowser from './components/DuchyBrowser';
+import { GraphContext } from './contexts/GraphContext';
+import { SelectionContext } from './contexts/SelectionContext';
+import sample from './__fixtures__/atlas-peerages.json';
 import { bounds, captions, containsCaption, crosses, labelRegions, placeLabels, viewport } from './utils/atlasLabels';
 import { parsePoints, repairJunction, classifyEdges } from './utils/borders';
 import { resetGraphState } from './utils/graphUtils';
@@ -356,4 +360,104 @@ test('labels work alone, preserve preferences and clean up frames, zoom and resi
   check(false);
   expect(disconnect).toHaveBeenCalled();
   expect(frames.size).toBe(0);
+});
+
+describe('duchy navigation', () => {
+  const original = global.fetch;
+  const graph = { universeData: Object.fromEntries(universe.map(s => [s.SystemId, [s]])) };
+  const { members } = resolve();
+  const select = jest.fn();
+  const picker = { current: { focus: jest.fn() } };
+  const systemId = code => universe.find(s => s.NaturalId === code).SystemId;
+  const browse = (selectedSystem, isPathfindingEnabled = false, resolved = members) => (
+    <GraphContext.Provider value={graph}>
+      <SelectionContext.Provider value={{ selectedSystem, isPathfindingEnabled, highlightSelectedSystem: select }}>
+        <div className="sidebar-content">
+          <DuchyBrowser members={resolved} picker={picker} visible renderPlanets={() => <p>Planet cards</p>} />
+        </div>
+      </SelectionContext.Provider>
+    </GraphContext.Provider>
+  );
+  const button = name => screen.getByRole('button', { name });
+  beforeEach(() => {
+    global.fetch = jest.fn().mockResolvedValue({ status: 200, json: async () => sample });
+    select.mockClear();
+  });
+  afterEach(() => { global.fetch = original; });
+
+  test('each menu choice shows its exact sectors and members and Back restores focus', async () => {
+    render(browse(null));
+    expect(fetch).not.toHaveBeenCalled();
+    for (const [key, duchy] of Object.entries(duchies)) {
+      const name = new RegExp(duchy.name);
+      fireEvent.click(button(name));
+      expect(screen.getByRole('heading', { name })).toHaveFocus();
+      const codes = Object.values(duchy.sectors).flat();
+      expect(screen.getByText(codes.length + ' assigned systems')).toBeInTheDocument();
+      for (const sector of Object.keys(duchy.sectors)) {
+        fireEvent.click(screen.getByText('Sector ' + sector));
+      }
+      const choices = screen.getAllByRole('button', { name: /^[A-Z]{2}-\d{3}/ });
+      expect(choices.map(b => b.textContent.slice(0, 6))).toEqual(codes);
+      for (const code of codes) {
+        const member = members.get(systemId(code));
+        expect(member.duchyKey).toBe(key);
+        expect(member.duchy).toBe(duchy);
+      }
+      const example = { march: 'OF-259 · Trinity', devoid: 'SL-006', arclight: 'AM-783 · Arclight' };
+      expect(button(example[key])).toBeEnabled();
+      await screen.findByText(key === 'march' ? 'Vacant' : key === 'devoid' ? 'Active' : 'No matching public entry.');
+      fireEvent.click(button(/Back to All duchies/));
+      expect(button(name)).toHaveFocus();
+    }
+    expect(select).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  test('unaffiliated systems retain a way back from the menu', () => {
+    for (const system of [systemId('OF-375'), universe.find(s => s.NaturalId.startsWith('HY-')).SystemId]) {
+      const view = render(browse(system));
+      expect(screen.queryByText('Explore duchy')).toBeNull();
+      fireEvent.click(button('All duchies'));
+      fireEvent.click(button(/Back to/));
+      expect(button('All duchies')).toHaveFocus();
+      view.unmount();
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  test('only resolved choices can trigger selection', async () => {
+    const partial = new Map(members);
+    partial.delete(systemId('SL-027'));
+    render(browse(systemId('SL-806'), false, partial));
+    fireEvent.click(button('Explore duchy'));
+    await screen.findByText('Active');
+    expect(screen.getByText('14 assigned systems')).toHaveTextContent('13 available');
+    fireEvent.click(screen.getByText('Sector SL'));
+    expect(screen.getByText('SL-027 · Unavailable')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /SL-027/ })).toBeNull();
+    fireEvent.click(button('SL-006'));
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(select).toHaveBeenCalledWith(systemId('SL-006'));
+  });
+
+  test('pan, zoom and route updates leave an open profile alone', async () => {
+    const { node, zoom, dispose } = renderMap();
+    const selected = systemId('SL-806');
+    const view = render(browse(selected));
+    fireEvent.click(button('Explore duchy'));
+    await screen.findByText('Active');
+    d3.select(node).call(zoom.transform, d3.zoomIdentity.translate(30, 50).scale(3));
+    resetGraphState(null, 'STANDARD');
+    view.rerender(browse(selected, true));
+    fireEvent.click(screen.getByText('Sector SL'));
+    expect(button('SL-006')).toBeDisabled();
+    fireEvent.click(button(/Back to SL-806/));
+    expect(button('Explore duchy')).toHaveFocus();
+    expect(screen.getByText('Planet cards')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+    dispose();
+  });
 });

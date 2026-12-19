@@ -37,6 +37,70 @@ npm run serve
 The test command includes offline territory validation. The last command
 serves the production build at http://localhost:5000.
 
+## Explore the Great Peerages
+
+Open **System details** on a phone. With no selection, choose any duchy.
+With a star selected, use **All duchies** or follow **Explore duchy** from
+its affiliation. For example, select SL-806 and open Devoid. Expand SL, EL
+or DC to choose a resolved system and return to its planet cards. **Back**
+restores focus to the previous control and leaves the map and route alone.
+During pathfinding you can browse the lists, but system buttons are disabled
+to avoid adding waypoints. Selecting a star on the map or in the picker
+replaces the profile. Gateway mode keeps its own controls.
+
+The Atlas owns the geography, including alternate designations. Assigned
+totals come from the bundled sector lists. An incomplete join shows a
+separate available count. The College of Heralds alone publishes standings,
+holders, instruments and armorial links. The date refers to its collection.
+Only an explicit **Vacant** indicates a vacancy.
+
+Opening or switching profiles makes one anonymous, uncached GET for all
+three peerages at `https://heralds.gdarc.space/api/public/atlas/v1/peerages`.
+The Atlas checks the v1 collection and public register paths before showing
+any claims. It drops old results when hidden and refreshes on reopening,
+page visibility, history restoration or **Retry**. A six-second timeout,
+network error or invalid response shows an unavailable message with Retry.
+An omitted peerage shows **No matching public entry.** Both cases offer
+**Search the College**, filtered by constitutional title. Map navigation
+works independently of the request.
+
+### Offline verification
+
+Jest mocks fetch. For browser checks, run the production server above and
+use a disposable Playwright script from the repository root. Install this
+route on a fresh page before navigation. The fictional fixture belongs
+only in tests. Keep the production origin policy unchanged.
+
+```js
+const fixture = require('./src/__fixtures__/atlas-peerages.json');
+const origin = 'http://localhost:5000';
+const url = 'https://heralds.gdarc.space/api/public/atlas/v1/peerages';
+let status = 200;
+let json = fixture;
+await page.route(url, route => route.fulfill({
+  status, json,
+  headers: {
+    'Access-Control-Allow-Origin': origin,
+    'Cache-Control': 'private, no-store, max-age=0, must-revalidate'
+  }
+}));
+await page.goto(origin);
+```
+
+Before reopening a profile, set `json = { ...fixture, peerages: [] }` for
+an empty register, or set `status = 503` and `json = { error: 'unavailable' }`.
+Restore `status = 200` and `json = fixture` before pressing Retry.
+
+### Task 07 after deployment
+
+Mocks cannot verify live connectivity. From `https://atlas.gdarc.space`
+without interception, confirm no College request at startup and one
+credential-free GET on opening a profile. Check the response allows the
+Atlas origin, disables caching and returns valid v1 JSON. Compare the date,
+standing and links with the public register, check missing entries and
+refresh after switching tabs. Block the request locally to verify search,
+Retry and continued map operation, then unblock and retry.
+
 ## Map labels and heraldry
 
 At regional fit the Atlas names Arclight, Devoid and The March. At full
@@ -76,7 +140,7 @@ based on the connected group containing AM-783 within those sectors at
 when game connections or names change. Eleven disconnected systems sharing
 those prefixes and all of HY remain outside the assignment. The rings imply
 no ownership of player assets. Luminary is the alternate designation for
-Devoid, reflecting Mcfluffles’ style of Duke of Luminary.
+Devoid.
 
 To amend an assignment, move or edit its quoted full NaturalId in the
 appropriate duchy’s sector array. Preserve leading zeros, keep the stable

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "asOf": "2026-12-19",
+  "peerages": [
+    {
+      "id": "devoid",
+      "title": "Duchy of Devoid",
+      "status": "Active",
+      "path": "/registers/peerages/11111111111111111111111111111111",
+      "holder": {
+        "title": "Sample Herald",
+        "path": "/registers/people/22222222222222222222222222222222",
+        "detail": "2026-01-01 · Duke of Lanterns"
+      },
+      "instruments": [
+        {
+          "title": "Sample letters patent",
+          "path": "/registers/instruments/33333333333333333333333333333333"
+        }
+      ],
+      "arms": []
+    },
+    {
+      "id": "march",
+      "title": "Duchy of the March",
+      "status": "Vacant",
+      "path": "/registers/peerages/44444444444444444444444444444444",
+      "holder": null,
+      "instruments": [],
+      "arms": []
+    }
+  ]
+}
