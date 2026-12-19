@@ -1,3 +1,4 @@
+import { bounds, captions, containsCaption, crosses, labelRegions, placeLabels, viewport } from './utils/atlasLabels';
 import { parsePoints, repairJunction, classifyEdges } from './utils/borders';
 import { resetGraphState } from './utils/graphUtils';
 import fs from 'fs';
@@ -161,7 +162,7 @@ test.each(['polygon', 'record'])('missing %s falls back to fitting valid rings',
   const data = missing === 'record' ? stars.filter(s => s.SystemId !== arclight.SystemId) : stars;
   const { node, dispose } = renderMap(copy, { universe, stars: data });
   expect(node.querySelectorAll('.territories circle')).toHaveLength(missing === 'record' ? 53 : 54);
-  expect(node.querySelector('.political-map, .atlas-replaced')).toBeNull();
+  expect(node.querySelector('.political-map, .atlas-replaced, .atlas-labels')).toBeNull();
   expect(screen.getByRole('status')).toHaveTextContent('incomplete');
   expect(warn).toHaveBeenCalled();
   warn.mockRestore();
@@ -240,4 +241,119 @@ test('disputed sector IDs and duplicate polygons cannot silently substitute geom
   const copy = svg.cloneNode(true);
   copy.appendChild(copy.querySelector('#sector-39').cloneNode());
   expect(resolve(universe, copy).errors.join()).toMatch(/sector-39.*2 matching/);
+});
+
+const metrics = { arclight: 70, devoid: 57, march: 89, realm: 106, compact: 64 };
+const emptyMap = { boxes: [], lanes: [] };
+
+test('the padded footprint cannot cross a concave boundary or jump lane', () => {
+  const ring = [[0,0], [10,0], [10,10], [8,10], [8,3], [7,3], [7,10], [0,10]];
+  const edges = ring.map((a, i) => ({ a, b: ring[(i + 1) % ring.length] }));
+  expect(containsCaption(bounds(5, 6, 4, 2), [ring], edges)).toBe(false);
+  expect(containsCaption(bounds(3, 6, 2, 2), [ring], edges)).toBe(true);
+  expect(crosses(bounds(3, 6, 2, 2), { a: [0, 6], b: [8, 6] })).toBe(true);
+});
+
+test('real duchies have deterministic placements, with alternatives for occupied space', () => {
+  const geometry = labelRegions(resolve().borders);
+  const view = { ...bounds(900, -50, 480, 300), scale: 1.2 };
+  const layout = obstacles => placeLabels(geometry, view, obstacles, metrics, true);
+  const labels = layout(emptyMap);
+  expect(labels.map(d => d.text)).toEqual(['Arclight', 'Devoid', 'The March']);
+  expect(labels.map(d => d.color)).toEqual(captions.map(c => c.duchy.color));
+  expect(layout(emptyMap)).toEqual(labels);
+  for (const [i, region] of geometry.regions.entries()) {
+    expect(containsCaption(labels[i].box, region.polygons, region.boundary)).toBe(true);
+  }
+  const first = labels[0];
+  const blocked = layout({ boxes: [first.box], lanes: [] });
+  expect(blocked).not.toContainEqual(first);
+  expect(blocked.some(d => d.key === 'arclight')).toBe(true);
+  expect(layout({ boxes: [view], lanes: [] })).toEqual([]);
+  expect(placeLabels(geometry, { ...view, scale: 3 }, emptyMap, metrics)).toEqual([]);
+});
+
+test('viewBox, camera, sidebar and available space govern the overview and callouts', () => {
+  const geometry = labelRegions(resolve().borders);
+  const box = { x: -1200, y: -1200, width: 2450, height: 2494 };
+  const view = viewport(box, 1150, 720, d3.zoomIdentity);
+  expect(view.scale).toBeCloseTo(720 / 2494);
+  const overview = placeLabels(geometry, view, emptyMap, metrics, true);
+  expect(overview).toHaveLength(1);
+  expect(overview[0]).toMatchObject({ key: 'realm', mark: true });
+  expect(placeLabels(geometry, view, emptyMap, metrics, false)[0]).toMatchObject({ key: 'realm', mark: false });
+  const panned = viewport(box, 1150, 720, d3.zoomIdentity.translate(2000, 0));
+  expect(placeLabels(geometry, panned, emptyMap, metrics)).toEqual([]);
+  const narrow = viewport(box, 390, 660, d3.zoomIdentity.translate(-2500, 205).scale(2.8));
+  const mobile = placeLabels(geometry, narrow, emptyMap, metrics);
+  expect(mobile).toHaveLength(3);
+  expect(mobile.every(d => d.direction && d.size >= 14)).toBe(true);
+  const covered = viewport(box, 390, 660, d3.zoomIdentity.translate(-2500, 205).scale(2.8), 330);
+  expect(placeLabels(geometry, covered, emptyMap, metrics)).toEqual([]);
+});
+
+test('labels work alone, preserve preferences and clean up frames, zoom and resize', () => {
+  const previous = window.ResizeObserver;
+  const disconnect = jest.fn();
+  let resize;
+  window.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe() {}
+    disconnect = disconnect;
+  };
+  const frames = new Map();
+  const request = jest.spyOn(window, 'requestAnimationFrame').mockImplementation(fn => {
+    frames.set(1, fn);
+    return 1;
+  });
+  const cancel = jest.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => frames.delete(id));
+  const { node, zoom, update, dispose } = renderMap();
+  const toggle = label => fireEvent.click(screen.getByLabelText(label));
+  const check = enabled => {
+    expect(node.querySelectorAll('.atlas-labels')).toHaveLength(enabled ? 1 : 0);
+    expect(Boolean(zoom.on('zoom.atlasLabels'))).toBe(enabled);
+  };
+  try {
+    const initial = d3.zoomTransform(node);
+    check(true);
+    expect(node.querySelectorAll('[data-caption]')).toHaveLength(3);
+    toggle('Borders');
+    toggle('Shading');
+    check(true);
+    expect(node.querySelector('.political-map')).toBeNull();
+    resetGraphState(null, 'STANDARD');
+    toggle('Labels');
+    check(false);
+    expect(node.querySelectorAll('.territories circle')).toHaveLength(54);
+    update(false);
+    update(true);
+    check(false);
+    toggle('Labels');
+    toggle('Arclight territories');
+    check(false);
+    toggle('Arclight territories');
+    check(true);
+    update(false);
+    check(false);
+    update(true);
+    check(true);
+    expect(d3.zoomTransform(node)).toEqual(initial);
+    request.mockClear();
+    fireEvent.click(screen.getByText('Full universe'));
+    resize();
+    resize();
+    expect(request).toHaveBeenCalledTimes(1);
+    frames.get(1)();
+    expect(node.querySelectorAll('[data-caption="realm"]')).toHaveLength(1);
+    expect(node.querySelector('.atlas-labels image')).toBeNull();
+    resize();
+  } finally {
+    dispose();
+    window.ResizeObserver = previous;
+    request.mockRestore();
+    cancel.mockRestore();
+  }
+  check(false);
+  expect(disconnect).toHaveBeenCalled();
+  expect(frames.size).toBe(0);
 });

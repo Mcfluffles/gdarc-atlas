@@ -89,7 +89,7 @@ footer { text-align: center; padding: 7px; font-size: 12px; color: #c0ccdb; bord
   .App .search-dropdown { position: static; width: 100%; box-sizing: border-box; }
   .App .sidebar { transition: none; position: absolute; right: 0; height: 100%; width: min(330px, 87vw); }
   .App .sidebar.collapsed { width: 0; }
-  .App .sidebar.collapsed .toggle-btn { top: 48%; }
+  .App .sidebar.collapsed .toggle-btn { top: 12%; }
   .atlas-bar { gap: 3px 12px; justify-content: center; padding: 6px; }
   .atlas-bar button { padding: 9px 15px; }
   .atlas-bar details[open] { width: 100%; }
@@ -158,4 +158,22 @@ footer { text-align: center; padding: 7px; font-size: 12px; color: #c0ccdb; bord
   .atlas-key { justify-content: center; padding-bottom: 6px; }
   .atlas-bar label, .atlas-bar summary { padding: 9px 0; }
   .atlas-bar { max-height: 34dvh; overflow-y: auto; }
+}
+
+.atlas-brand { position: relative; padding-left: 50px; }
+.atlas-brand:has(img[hidden]) { padding-left: 0; }
+.atlas-brand img { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 40px; }
+.atlas-labels text {
+  font-family: Georgia, serif;
+  letter-spacing: .035em;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: #07152b;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+@media (max-width: 1099px) {
+  .atlas-brand { padding-left: 39px; }
+  .atlas-brand img { width: 31px; }
 }

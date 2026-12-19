@@ -31,6 +31,7 @@ const App = () => {
 };
 
 const AppContent = () => {
+  const [shield, setShield] = useState(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const { activeMode } = useMapMode();
 
@@ -38,8 +39,13 @@ const AppContent = () => {
     <div className="App">
       <header className="App-header">
         <div className="identity">
-          <div>
-            <a href="https://gdarc.space/">Grand Duchy of Arclight</a>
+          <div className="atlas-brand">
+            <a href="https://gdarc.space/">
+              <img src={`${process.env.PUBLIC_URL}/heraldry/ArclightEscutcheon.webp`} alt=""
+                onLoad={event => setShield(event.currentTarget.src)}
+                onError={event => { event.currentTarget.hidden = true; setShield(null); }} />
+              Grand Duchy of Arclight
+            </a>
             <h1>The Grand Ducal Atlas</h1>
           </div>
           <button aria-expanded={toolsOpen} aria-controls="tools" onClick={() => setToolsOpen(!toolsOpen)}>
@@ -52,7 +58,7 @@ const AppContent = () => {
       </header>
       
       <div className="main-content">
-        <UniverseMap />
+        <UniverseMap shield={shield} />
       </div>
       <footer>Prosperous Universe · Based on <a href="https://github.com/Taiyi-94/prun_universe_map">Taiyi-94’s map</a></footer>
     </div>

@@ -25,7 +25,7 @@ const CX_SYSTEMS = [
   'afda9bea7f948f4a066a8882cdfa9055'  // Hubur
 ];
 
-const UniverseMap = React.memo(() => {
+const UniverseMap = React.memo(({ shield }) => {
   const [members, setMembers] = useState(() => new Map());
   const [collapsed, setCollapsed] = useState(window.innerWidth < 1100);
   const revealMap = () => {
@@ -256,7 +256,7 @@ const UniverseMap = React.memo(() => {
 
   return (
     <div className="map-column">
-      <Territories mapRef={graphRef} mapRenderKey={mapRenderKey}
+      <Territories shield={shield} mapRef={graphRef} mapRenderKey={mapRenderKey}
         standard={activeMode === MAP_MODES.STANDARD} onMembers={setMembers} onCamera={revealMap} />
       <div className="map-row">
         <div id="map-container">
