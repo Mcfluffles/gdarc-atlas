@@ -2,7 +2,7 @@ import React, { createContext, useState, useCallback, useContext, useMemo, useEf
 import { GraphContext } from './GraphContext';
 import { phaseMultiplier } from '../constants/phaseMultiplier';
 import { highlightSearchResults, clearHighlights } from '../utils/searchUtils';
-import { determinePlanetTier } from '../utils/svgUtils'; 
+import { determinePlanetTier, hasFacilities, planetCode, scopeResults } from '../utils/searchFilters';
 
 export const SearchContext = createContext();
 
@@ -27,7 +27,10 @@ export const SearchProvider = ({ children }) => {
   const [searchMaterialConcentrationGaseous, setSearchMaterialConcentrationGaseous] = useState([]);
   const [searchMaterialConcentrationMineral, setSearchMaterialConcentrationMineral] = useState([]);
   
+  const [members, setMembers] = useState(() => new Map());
   const [filters, setFilters] = useState({
+    territory: 'all',
+    facilities: [],
     planetType: ['Rocky', 'Gaseous'],
     gravity: ['Low', 'High'],
     temperature: ['Low', 'High'],
@@ -43,6 +46,9 @@ export const SearchProvider = ({ children }) => {
   const lastQueryRef = useRef({ text: '', category: 'General' });
   // EXCESSIVE COMMENTING: Caches full FIO company payloads (keyed by upper-cased code) so the autocomplete fetch and the executed company search never hit the network twice for the same corporation.
   const fioCompanyCacheRef = useRef(new Map());
+  const companyRequest = useRef(null);
+  const queryVersion = useRef(0);
+  const filterTimer = useRef(null);
 
   const [resourceThreshold, setResourceThreshold] = useState(0);
   const [isRelativeThreshold, setIsRelativeThreshold] = useState(false);
@@ -86,14 +92,15 @@ export const SearchProvider = ({ children }) => {
   }, [planetData]);
 
   const applyFiltersToResults = useCallback((resultsToFilter) => {
-    const filtered = resultsToFilter.filter(result => {
-      if (result.type === 'company_base') return true;
+    const scoped = scopeResults(resultsToFilter, filters, members, planetData);
+    const filtered = scoped.filter(result => {
+      if (result.type === 'system') return true;
+      if (result.type === 'company_base' && !filters.facilities.length) return true;
 
-      const targetPlanetId = result.planetId || (result.type === 'planet' ? result.id : null);
-      if (!targetPlanetId && result.type === 'system') return true; 
-
+      const targetPlanetId = planetCode(result);
       const planet = planetData[result.systemId]?.find(p => p.PlanetNaturalId === targetPlanetId);
-      if (!planet) return false;
+      if (!planet || !hasFacilities(planet, filters.facilities)) return false;
+      if (result.type === 'company_base') return true;
 
       if (result.type === 'material') {
         if (resourceTypeFilter !== 'ALL' && result.resourceType !== resourceTypeFilter) {
@@ -179,7 +186,7 @@ export const SearchProvider = ({ children }) => {
     });
 
     return Array.from(new Set(filtered.map(JSON.stringify))).map(JSON.parse);
-  }, [planetData, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter, maxFactorPerMaterial, plotsData]);
+  }, [members, planetData, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter, maxFactorPerMaterial, plotsData]);
 
 
   const finalizeAndHighlight = useCallback((uniqueResults, matchingMaterialIds = []) => {
@@ -312,42 +319,39 @@ export const SearchProvider = ({ children }) => {
   }, [planetData, materials, applyFiltersToResults, finalizeAndHighlight]);
 
 
-  const handleCompanySearch = useCallback(async (companyCode) => {
-    const sanitizedCompanyCode = sanitizeInput(companyCode);
-    const cacheKey = sanitizedCompanyCode.toUpperCase();
+  const handleCompanySearch = useCallback(async (companyCode, version, reapply) => {
+    const code = sanitizeInput(companyCode);
+    const key = code.toUpperCase();
     try {
-      // EXCESSIVE COMMENTING: Reuse the payload the autocomplete already fetched, if available. Only hit the network on a cache miss (e.g. the user typed a full code and submitted before the 1s autocomplete fired).
-      let data = fioCompanyCacheRef.current.get(cacheKey);
+      // Filter changes reuse even an in-flight lookup. Only an explicit
+      // search starts a new request on a cache miss.
+      let data = fioCompanyCacheRef.current.get(key);
       if (!data) {
-        const response = await fetch(`https://rest.fnar.net/company/code/${sanitizedCompanyCode}`);
-        data = await response.json();
-        if (data && data.Planets) {
-          fioCompanyCacheRef.current.set(cacheKey, data);
+        if (!reapply) {
+          companyRequest.current = {
+            key,
+            promise: fetch(`https://rest.fnar.net/company/code/${code}`).then(response => response.json())
+          };
         }
+        if (companyRequest.current?.key === key) data = await companyRequest.current.promise;
+        if (data?.Planets) fioCompanyCacheRef.current.set(key, data);
       }
-
-      if (data && data.Planets) {
-        const results = data.Planets.map(planet => ({
-          type: 'company_base',
-          planetId: planet.PlanetId,
-          planetNaturalId: planet.PlanetNaturalId,
-          planetName: planet.PlanetName,
-          systemId: Object.keys(planetData).find(systemId =>
-          planetData[systemId].some(p => p.PlanetNaturalId === planet.PlanetNaturalId)
-          )
-        }));
-
-        setSearchResults(results);
-        highlightSearchResults(results);
-        return results;
-      } else {
-        return [];
-      }
+      if (version !== queryVersion.current) return null;
+      const results = (data?.Planets || []).map(planet => ({
+        type: 'company_base',
+        planetId: planet.PlanetId,
+        planetNaturalId: planet.PlanetNaturalId,
+        planetName: planet.PlanetName,
+        systemId: Object.keys(planetData).find(id =>
+          planetData[id].some(p => p.PlanetNaturalId === planet.PlanetNaturalId))
+      }));
+      return finalizeAndHighlight(applyFiltersToResults(results));
     } catch (error) {
+      if (version !== queryVersion.current) return null;
       console.error('Error fetching company data:', error);
-      return [];
+      return finalizeAndHighlight([]);
     }
-  }, [planetData]);
+  }, [planetData, applyFiltersToResults, finalizeAndHighlight]);
 
 
   // EXCESSIVE COMMENTING: Synchronous local-data autocomplete. Scans materials/systems/planets only — no network. This is the fast path that stays on the existing short debounce in the UI, since it never touches the FIO API.
@@ -465,14 +469,15 @@ export const SearchProvider = ({ children }) => {
   }, []);
 
 
-  const executeUnifiedSearch = useCallback(async (option) => {
+  const executeUnifiedSearch = useCallback(async (option, reapply = false) => {
+    const version = ++queryVersion.current;
     lastQueryRef.current = option;
     clearHighlights();
     
     let results = [];
     if (option.category === 'Corporation') {
         setIsCompanySearch(true);
-        results = await handleCompanySearch(option.text);
+        results = await handleCompanySearch(option.text, version, reapply);
     } else if (option.category === 'Resource') {
         setIsCompanySearch(false);
         results = handleMaterialSearch(option.text);
@@ -485,6 +490,11 @@ export const SearchProvider = ({ children }) => {
 
 
   const clearSearch = useCallback(() => {
+    ++queryVersion.current;
+    clearTimeout(filterTimer.current);
+    filterTimer.current = null;
+    prevFilterSnapshotRef.current = null;
+    setFilters(current => ({ ...current, territory: 'all', facilities: [] }));
     setUnifiedSearchTerm('');
     setSearchMaterial([]);
     setSearchMaterialConcentrationLiquid([]);
@@ -503,35 +513,36 @@ export const SearchProvider = ({ children }) => {
   }, []);
 
 
-  // EXCESSIVE COMMENTING: Snapshot of the filter values, used to distinguish a genuine filter change from incidental re-renders (e.g. data/callback identity churn during initial load).
-  const prevFilterSnapshotRef = useRef(null);
+  // Only scoped searches depend on the map join. Wait for planet data
+  // without losing edits made during startup or a pending debounce.
+  const snapshot = JSON.stringify({ filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
+  const scope = filters.territory === 'all' ? null : members;
+  const prevFilterSnapshotRef = useRef({ snapshot, scope });
 
   useEffect(() => {
-    if (!(planetData && Object.keys(planetData).length > 0)) return;
-
-    const snapshot = JSON.stringify({ filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
-
-    // First time data is ready: record the baseline and skip the auto-run. This prevents the empty/General query from highlighting the entire universe on initial page load.
-    if (prevFilterSnapshotRef.current === null) {
-      prevFilterSnapshotRef.current = snapshot;
+    const previous = prevFilterSnapshotRef.current;
+    if (!previous) {
+      // Clear establishes a blank baseline, even if other filters remain.
+      prevFilterSnapshotRef.current = { snapshot, scope };
       return;
     }
-
-    // Ignore effect runs where no filter value actually changed (identity churn from planetData / executeUnifiedSearch settling).
-    if (prevFilterSnapshotRef.current === snapshot) return;
-    prevFilterSnapshotRef.current = snapshot;
-
-    // A filter genuinely changed — re-apply the active search (even an empty/General query, so filters refine the full universe as intended).
-    const timer = setTimeout(() => {
-       executeUnifiedSearch(lastQueryRef.current);
+    if (previous.snapshot === snapshot && previous.scope === scope && filterTimer.current === null) return;
+    if (!Object.keys(planetData).length) return;
+    ++queryVersion.current;
+    filterTimer.current = setTimeout(() => {
+      filterTimer.current = null;
+      prevFilterSnapshotRef.current = { snapshot, scope };
+      executeUnifiedSearch(lastQueryRef.current, true);
     }, 100);
-    return () => clearTimeout(timer);
-  }, [filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter, executeUnifiedSearch, planetData]);
+    return () => clearTimeout(filterTimer.current);
+  }, [snapshot, scope, executeUnifiedSearch, planetData]);
 
 
   return (
     <SearchContext.Provider
       value={{
+        members,
+        setMembers,
         searchResults,
         searchMaterial,
         searchMaterialConcentrationLiquid,

@@ -1,3 +1,4 @@
+import { determinePlanetTier, planetCode } from './searchFilters';
 import * as d3 from 'd3';
 import React from 'react';
 import ReactDOMServer from 'react-dom/server';
@@ -55,33 +56,6 @@ const createFacilityIndicator = (hasFeature, IconComponent) => {
   return ReactDOMServer.renderToString(iconElement);
 };
 
-// EXCESSIVE COMMENTING: Exported this function so it can be utilized by the SearchContext algorithm to filter results.
-export const determinePlanetTier = (buildRequirements = []) => {
-  // Distinct tickers; unknowns ignored
-  const PENALTY = {
-    SEA: 0,
-    MCG: 0,
-    BL:  1,
-    INS: 1,
-    HSE: 1,
-    AEF: 1,
-    MGC: 2,
-    TSH: 2,
-  };
-
-  // De-duplicate tickers found in requirements
-  const tickers = Array.from(new Set(
-    (buildRequirements || [])
-      .map(r => (r?.MaterialTicker || r?.Material || '').toUpperCase())
-      .filter(Boolean)
-  ));
-
-  const totalPenalty = tickers.reduce((sum, t) => sum + (PENALTY[t] ?? 0), 0);
-  const stars = Math.max(0, Math.min(3, 3 - totalPenalty));
-  return stars; // 0..3
-};
-
-
 // Function to convert COGC program type to readable format
 const formatCOGCProgram = (programType) => {
   if (!programType) return 'No active Program';
@@ -101,10 +75,7 @@ const createPlanetTierIndicator = (starCount) => {
 // Function to create and show the info panel
 const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter = 'ALL') => {
   const isPlanetInSearchResults = (planetId) => {
-    return searchResults.some(result =>
-      (result.type === 'planet' && result.planetId === planetId) ||
-      (result.type === 'material' && result.planetId === planetId)
-    );
+    return searchResults.some(result => result.systemId === systemId && planetCode(result) === planetId);
   };
 
   const findMatchingMaterials = (planetId) => {

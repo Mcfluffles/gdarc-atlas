@@ -37,6 +37,29 @@ npm run serve
 The test command includes offline territory validation. The last command
 serves the production build at http://localhost:5000.
 
+## Search by territory and facilities
+
+Use **Advanced Options** in the existing search toolbar, under **Map tools**
+on phones. **All systems** includes the Void. **Grand Duchy of Arclight**
+covers all 54 resolved assignments across three duchies. **Duchy of
+Arclight** covers only its 19 systems. The search uses the same membership
+as the sidebar, regardless of which political graphics are visible. While
+the map loads or if data is incomplete, scoped searches include only
+verified members.
+
+- Search for **HE3** and select the resource suggestion. Choose **Duchy of
+  the March** and **Warehouse**. Open OF-504 to see the deposit on OF-504f.
+- Press **Clear** and leave the box empty. Choose **Grand Duchy of
+  Arclight** and **Shipyard**. Open AM-783 for Ementior (AM-783c) or EL-179
+  for Veyra (EL-179g).
+
+Every selected facility must be present on the same planet as the deposit
+or company base. Facility flags come from the bundled planet snapshots and
+can change. Matching cards show the snapshot date when available. The
+filters add no network requests. **Clear** resets the query, territory and
+facility choices and removes search highlights. Other filters retain
+their settings.
+
 ## Explore the Great Peerages
 
 Open **System details** on a phone. With no selection, choose any duchy.

@@ -227,3 +227,17 @@ footer { text-align: center; padding: 7px; font-size: 12px; color: #c0ccdb; bord
 .claim-toggle svg { vertical-align: middle; margin: 0 5px; }
 .special-profile .claim-note { margin-top: 14px; }
 .claim-note summary { color: #ffcf82; }
+
+.advanced-filters-container { row-gap: 7px; }
+.territory-filter select { border-radius: 14px; padding-inline: 9px; max-width: 100%; }
+.facility-filter { min-width: 0; }
+.facility-filter small, .filter-summary, .facility-match { font-size: 12px; color: #d1deed; line-height: 1.45; }
+.facility-filter small { display: block; margin: 2px 0 0 3px; }
+.facility-token:hover::after { display: none; }
+.filter-summary { margin-top: 6px; color: var(--gold); }
+.facility-match { margin: 6px 0; border-left: 2px solid var(--gold); padding-left: 8px; }
+.facility-match strong { color: var(--gold); }
+@media (max-width: 1099px) {
+  .territory-filter, .facility-filter { width: 100%; min-width: 0; }
+  .territory-filter select, .facility-token { font-size: 12px; min-height: 34px; }
+}

@@ -5,6 +5,7 @@ import { SelectionContext } from '../contexts/SelectionContext';
 import { useDataPoints } from '../contexts/DataPointContext';
 import { useMapMode, MAP_MODES } from '../contexts/MapModeContext';
 import { cogcPrograms } from '../constants/cogcPrograms';
+import { facilities, territories } from '../utils/searchFilters';
 import ResourceThresholdFilter from './ResourceThresholdFilter';
 
 const ToggleToken = ({ label, active, onClick, tooltip, className }) => (
@@ -246,6 +247,26 @@ export const AdvancedFilters = () => {
         onChange={option => handleChange('pressure', option)}
       />
       <ResourceThresholdFilter />
+      <div className="filter-category territory-filter">
+        <h4><label htmlFor="territory-filter">Territory</label></h4>
+        <select id="territory-filter" value={filters.territory}
+          onChange={e => updateFilters({ ...filters, territory: e.target.value })}>
+          {Object.entries(territories).map(([key, name]) => (
+            <option key={key} value={key}>{name}{key === 'realm' ? ' (all three duchies)' : ''}</option>
+          ))}
+        </select>
+      </div>
+      <div className="filter-category facility-filter" role="group" aria-labelledby="facilities-heading"
+        aria-describedby="facility-note">
+        <h4 id="facilities-heading">Facilities</h4>
+        <div className="toggle-group">
+          {Object.entries(facilities).map(([field, name]) => (
+            <ToggleToken key={field} label={name} className="facility-token"
+              active={filters.facilities.includes(field)} onClick={() => handleChange('facilities', field)} />
+          ))}
+        </div>
+        <small id="facility-note">All on the same planet. Facilities can change after the snapshot date.</small>
+      </div>
       <MapModesFilter />
     </div>
   );
