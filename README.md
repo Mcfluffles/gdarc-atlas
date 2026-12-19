@@ -37,6 +37,56 @@ npm run serve
 The test command includes offline territory validation. The last command
 serves the production build at http://localhost:5000.
 
+## Production image
+
+From the repository root with Docker and Node 24, run the HTTP checks with
+
+```sh
+docker build -t gdarc-atlas:local .
+node scripts/smoke-image.mjs gdarc-atlas:local
+```
+
+The script validates Caddy, starts disposable loopback containers on random
+host ports, and checks both default and injected container ports. It checks
+the served file list, page bundles, MIME types, cache policy, missing paths,
+and gzip and zstd against the original planet data. It removes its containers
+and keeps the image for browser checks.
+
+For a local browser run `docker run --rm -p 127.0.0.1:5000:8080 gdarc-atlas:local`
+instead of `npm run serve`. Stop with Ctrl+C. Use the [offline College
+checks](#offline-verification) and the search examples below at desktop and
+phone widths. Check initial fit, Void and claim visibility, zoom, the return
+link, Clear, Pathfinding and Gateway mode.
+
+The Node 24 builder uses the lockfile. Keep the public file list in
+`.dockerignore` and the smoke check in sync when adding runtime assets.
+Caddy serves the built files over HTTP on `PORT` (default 8080). Only hashed
+bundles receive immutable caching. Rebuild to publish updated snapshots.
+
+### Railway release after merge
+
+1. Add **Atlas** beside Portal and Heralds in the existing production environment.
+   Connect `Mcfluffles/gdarc-atlas`, branch `main`, repository root. Use the
+   Dockerfile and default command. Leave build, start and pre-deploy overrides
+   empty. Set the health check to `/`. Railway terminates TLS. No shared
+   secrets, databases, volumes or jobs are needed.
+2. Confirm the deployed SHA matches the merge and test the generated HTTPS
+   domain, assets, search and controls. Keep the College allowlist limited to
+   `https://atlas.gdarc.space`. The generated domain cannot verify this integration.
+3. Add only `atlas.gdarc.space` to Atlas. Copy the exact DNS and verification
+   records Railway supplies. Preserve unrelated records. Verify DNS, certificate
+   and HTTPS before linking the portal.
+4. Run [Task 07 after deployment](#task-07-after-deployment) at the custom
+   domain. Check the real request to
+   `https://heralds.gdarc.space/api/public/atlas/v1/peerages`. If it fails,
+   record the cause and verify fallback separately. A fixture cannot establish
+   live success.
+5. Verify both camera presets and mobile navigation over HTTPS. Record the
+   live URL and tested SHA. Proceed to the portal link only after all checks
+   pass. On failure restore the last good Atlas deployment if available.
+   For a failed first launch leave the portal unchanged and isolate Atlas
+   or remove only its newly introduced routing.
+
 ## Search by territory and facilities
 
 Use **Advanced Options** in the existing search toolbar, under **Map tools**

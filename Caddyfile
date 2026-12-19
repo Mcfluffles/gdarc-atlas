@@ -1,0 +1,15 @@
+{
+	admin off
+	persist_config off
+}
+
+http://:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+
+	@hashed path_regexp ^/static/(js|css|media)/[^/]+\.[0-9a-f]{8,}(\.chunk)?\.[a-z0-9]+$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header ?Cache-Control "no-cache"
+
+	file_server
+}
