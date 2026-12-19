@@ -39,13 +39,72 @@ function DuchyProfile({ duchyKey, members, select }) {
   </>;
 }
 
-export default function DuchyBrowser({ members, visible, renderPlanets, picker }) {
+function SpecialProfile({ entry, select, onFocus }) {
+  const { universeData } = useContext(GraphContext);
+  const { isPathfindingEnabled } = useContext(SelectionContext);
+  const { record, claim, systems, points, warning } = entry;
+  return <>
+    <h2 tabIndex={-1} className="special-title">{record.name}</h2>
+    <div className="special-profile">
+      <strong>{record.status}</strong>
+      {record.classification === 'neighbour' && <div>{record.polity}</div>}
+      {record.classification === 'dependency' && <div>{record.relationship} — {record.authority}</div>}
+      {record.classification === 'special' && <div>{record.label}</div>}
+      <p>{record.description}</p>
+      {record.source && <p><a href={record.source}>Public source</a></p>}
+      {warning && <p>Map unavailable — {warning}</p>}
+      <button disabled={!points} onClick={() => onFocus(entry)}>Focus {record.shortName}</button>
+      <p>{record.codes.length} systems{systems.size !== record.codes.length && ' · ' + systems.size + ' available'}</p>
+      {isPathfindingEnabled && <p>Turn off Pathfinding to select a system from this list.</p>}
+      <div className="choices">
+        {[...new Set(record.codes)].map(code => {
+          const system = systems.get(code);
+          const name = system && universeData[system.id]?.[0]?.Name;
+          return system ? (
+            <button key={code} disabled={isPathfindingEnabled} onClick={() => select(system.id)}>
+              {code}{name && name !== code && ' · ' + name}
+            </button>
+          ) : <p key={code}>{code} · Unavailable</p>;
+        })}
+      </div>
+      {claim && <details className="claim-note">
+        <summary>{claim.name}</summary>
+        <div>Claimant — {claim.claimant}</div>
+        <p>{claim.description}</p>
+        <p>Use Legend to show the claim on the map.</p>
+      </details>}
+    </div>
+  </>;
+}
+
+function DirectoryGroups({ special, open }) {
+  const groups = { Neighbours: [], 'Other designations': [] };
+  for (const { record } of special?.entries.values() || []) {
+    const group = record.classification === 'neighbour' ? 'Neighbours' : 'Other designations';
+    groups[group].push(record);
+  }
+  return Object.entries(groups).map(([title, records]) => records.length > 0 && (
+    <div key={title}>
+      <h2>{title}</h2>
+      {records.map(record => (
+        <button key={record.id} data-profile={record.id} onClick={() => open(record.id)}>
+          <strong className="special-title">{record.name}</strong>
+          <span>{record.status} · {record.codes.length} systems</span>
+        </button>
+      ))}
+    </div>
+  ));
+}
+
+export default function DuchyBrowser({ members, special, onFocus, visible, renderPlanets, picker }) {
   const { selectedSystem, highlightSelectedSystem } = useContext(SelectionContext);
   const { universeData } = useContext(GraphContext);
   const member = members.get(selectedSystem);
+  const designation = special?.lookup.get(selectedSystem);
   const system = universeData[selectedSystem]?.[0];
   const [menu, setMenu] = useState(!selectedSystem);
   const [profile, setProfile] = useState(null);
+  const entry = special?.entries.get(profile);
   const panel = useRef(null);
   const focusTarget = useRef(null);
 
@@ -64,7 +123,7 @@ export default function DuchyBrowser({ members, visible, renderPlanets, picker }
   }
   function back() {
     if (profile) {
-      focusTarget.current = menu ? `[data-duchy="${profile}"]` : '.explore-duchy';
+      focusTarget.current = menu ? `[data-profile="${profile}"]` : '.explore-duchy';
       setProfile(null);
     } else {
       focusTarget.current = '.all-duchies';
@@ -84,18 +143,21 @@ export default function DuchyBrowser({ members, visible, renderPlanets, picker }
           ← Back to {profile && menu ? 'All duchies' : system?.NaturalId || 'system details'}
         </button>
       )}
-      {profile ? (
+      {entry ? (
+        <SpecialProfile entry={entry} select={select} onFocus={onFocus} />
+      ) : Object.hasOwn(duchies, profile) ? (
         <DuchyProfile duchyKey={profile} members={members} select={select} />
       ) : menu ? (
         <div className="peerages">
           <h2 tabIndex={-1}>Great Peerages</h2>
           <p>Explore a duchy or select a star to see its planets.</p>
           {Object.entries(duchies).map(([key, duchy]) => (
-            <button key={key} data-duchy={key} onClick={() => open(key)}>
+            <button key={key} data-profile={key} onClick={() => open(key)}>
               <strong style={{ color: duchy.color }}>{duchy.name}</strong>
               <span>{Object.keys(duchy.sectors).join(' · ')} — {assigned(duchy)} systems</span>
             </button>
           ))}
+          <DirectoryGroups special={special} open={open} />
         </div>
       ) : <>
         <button className="all-duchies" onClick={() => { focusTarget.current = 'h2'; setMenu(true); }}>
@@ -107,6 +169,13 @@ export default function DuchyBrowser({ members, visible, renderPlanets, picker }
           <div>{member.code} · Sector {member.sector}</div>
           {member.duchy.designation && <div>Alternate designation · {member.duchy.designation}</div>}
           <button className="explore-duchy" onClick={() => open(member.duchyKey)}>Explore duchy</button>
+        </div>}
+        {designation && <div className="affiliation">
+          <strong className="special-title">{designation.name}</strong>
+          <div>{designation.status}</div>
+          <button className="explore-duchy" onClick={() => open(designation.id)}>
+            {designation.classification === 'neighbour' ? 'Explore ' + designation.shortName : 'View designation'}
+          </button>
         </div>}
         {renderPlanets()}
       </>}

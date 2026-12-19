@@ -3,16 +3,18 @@ import AtlasLabels from './AtlasLabels';
 import PoliticalMap from './PoliticalMap';
 import { zoomIdentity } from 'd3';
 import duchies from '../territories.json';
-import { resolveTerritories } from '../utils/territories';
+import SpecialMap, { symbols } from './SpecialMap';
+import { claimLabel, legend, resolveSpecial } from '../utils/specialTerritories';
+import { mapIndex, resolveDuchies } from '../utils/territories';
 import { useDataPoints } from '../contexts/DataPointContext';
 
-function fit({ svg, zoom }, { members, borders }) {
+export function fit({ svg, zoom }, { members, borders, points: outline }) {
   const node = svg.node();
   const box = node.viewBox.baseVal;
   const { width, height } = node.getBoundingClientRect();
   // Default SVG xMidYMid meet leaves extra visible space along one axis.
   const unit = Math.min(width / box.width, height / box.height);
-  const points = Array.from(members.values());
+  const points = outline ? outline.map(([x, y]) => ({ x, y, radius: 0 })) : Array.from(members.values());
   if (borders) {
     for (const [x, y] of borders.frontier) points.push({ x, y, radius: 0 });
   }
@@ -30,12 +32,14 @@ function fit({ svg, zoom }, { members, borders }) {
     .scale(k).translate(-(left + right) / 2, -(top + bottom) / 2));
 }
 
-export default function Territories({ shield, mapRef, mapRenderKey, standard, onMembers, onCamera }) {
+export default function Territories({ shield, mapRef, mapRenderKey, standard, onMembers, onSpecial, onCamera }) {
   const { records, error } = useDataPoints();
   const [enabled, setEnabled] = useState(true);
   const [borders, setBorders] = useState(true);
   const [shading, setShading] = useState(true);
   const [labels, setLabels] = useState(true);
+  const [showClaim, setShowClaim] = useState(false);
+  const [showSpecial, setShowSpecial] = useState(true);
   const [result, setResult] = useState(null);
   const cameraUsed = useRef(false);
   const visible = standard && enabled;
@@ -52,7 +56,11 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
   useEffect(() => {
     if (!mapRenderKey || !records) return;
     const map = mapRef.current;
-    const resolved = resolveTerritories(records.universe, records.stars, map.g.node());
+    const { universe, stars } = records;
+    const data = mapIndex(universe, stars, map.g.node());
+    const resolved = resolveDuchies(data);
+    resolved.special = resolveSpecial(data, resolved);
+    onSpecial?.(resolved.special);
     setResult(resolved);
     onMembers(resolved.members);
     if (resolved.errors.length) console.warn('Incomplete Arclight territories', resolved.errors);
@@ -60,7 +68,7 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
       fit(map, resolved);
       cameraUsed.current = true;
     }
-  }, [mapRef, mapRenderKey, records, onMembers]);
+  }, [mapRef, mapRenderKey, records, onMembers, onSpecial]);
 
   useEffect(() => {
     if (!visible || !result) return;
@@ -74,10 +82,15 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
     return () => { layer.remove(); };
   }, [mapRef, result, visible]);
 
+  const entries = result ? Array.from(result.special.entries.values()) : [];
   return (
     <div className="atlas-bar">
+      {visible && entries.map(entry => (
+        <SpecialMap showBase={showSpecial} showClaim={showClaim && !!entry.claim} key={entry.record.id} mapRef={mapRef} entry={entry}
+          frontier={result.borders?.frontier} borders={borders} shading={shading} />
+      ))}
       {visible && <PoliticalMap mapRef={mapRef} geometry={result?.borders} borders={borders} shading={shading} />}
-      {visible && labels && result?.borders && <AtlasLabels mapRef={mapRef} result={result} shield={shield} />}
+      {visible && labels && result?.borders && <AtlasLabels mapRef={mapRef} result={result} shield={shield} showSpecial={showSpecial} />}
       <button disabled={!result?.members.size} onClick={() => {
         onCamera();
         fit(mapRef.current, result);
@@ -97,11 +110,30 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
               <label><input type="checkbox" checked={borders} onChange={e => setBorders(e.target.checked)} /> Borders</label>
               <label><input type="checkbox" checked={shading} onChange={e => setShading(e.target.checked)} /> Shading</label>
               <label><input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} /> Labels</label>
+              {!!legend.length && <label><input type="checkbox" checked={showSpecial}
+                onChange={e => setShowSpecial(e.target.checked)} /> Neighbours</label>}
+              {claimLabel && <label className="claim-toggle">
+                <input type="checkbox" checked={showClaim} onChange={e => setShowClaim(e.target.checked)} />
+                <svg width="30" height="12" aria-hidden="true">
+                  <path d="M0 6H30" stroke={symbols.claim.color} strokeWidth="2" strokeDasharray={symbols.claim.dash} />
+                </svg>
+                {claimLabel}
+              </label>}
             </div>
             <div className="line-key">
               <span>Frontier<b className="line-description">, thick gold line</b></span>
               <span>Duchy<b className="line-description">, thin solid line</b></span>
               <span>Sector<b className="line-description">, fine dashed line at regional zoom</b></span>
+              {legend.map(record => {
+                const type = record.classification;
+                const symbol = symbols[type];
+                return <span className="special-key" key={type}>
+                  <svg width="32" height="12" aria-hidden="true">
+                    <path d="M0 6H32" stroke={symbol.color} strokeWidth="2" strokeDasharray={symbol.dash} />
+                  </svg>
+                  {record.status}<b className="line-description">, {symbol.description}</b>
+                </span>;
+              })}
             </div>
             <div className="duchies">
               {Object.values(duchies).map(duchy => (
@@ -113,6 +145,7 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
             </div>
           </div>
         </details>
+        {!!result?.special.errors.length && <span role="status">Special overlay incomplete — {result.special.errors.at(-1)}</span>}
         {(error || !!result?.errors.length) && <span role="status">Arclight overlay incomplete</span>}
       </>}
     </div>

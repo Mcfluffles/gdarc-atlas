@@ -1,6 +1,6 @@
 import React, { useEffect, useContext, useRef, useCallback, useState } from 'react';
 import Sidebar from './Sidebar';
-import Territories from './Territories';
+import Territories, { fit } from './Territories';
 import DataPointOverlay from './DataPointOverlay';
 import GatewayLayer from './GatewayLayer';
 import * as d3 from 'd3';
@@ -26,6 +26,7 @@ const CX_SYSTEMS = [
 ];
 
 const UniverseMap = React.memo(({ shield }) => {
+  const [special, setSpecial] = useState(null);
   const [members, setMembers] = useState(() => new Map());
   const [collapsed, setCollapsed] = useState(window.innerWidth < 1100);
   const revealMap = () => {
@@ -257,13 +258,16 @@ const UniverseMap = React.memo(({ shield }) => {
   return (
     <div className="map-column">
       <Territories shield={shield} mapRef={graphRef} mapRenderKey={mapRenderKey}
-        standard={activeMode === MAP_MODES.STANDARD} onMembers={setMembers} onCamera={revealMap} />
+        standard={activeMode === MAP_MODES.STANDARD} onMembers={setMembers} onSpecial={setSpecial} onCamera={revealMap} />
       <div className="map-row">
         <div id="map-container">
           <DataPointOverlay mapRef={graphRef} mapRenderKey={mapRenderKey} />
           <GatewayLayer mapRef={graphRef} mapRenderKey={mapRenderKey} />
         </div>
-        <Sidebar members={members} isCollapsed={collapsed} setIsCollapsed={setCollapsed} />
+        <Sidebar special={special} onFocus={entry => {
+          revealMap();
+          fit(graphRef.current, entry);
+        }} members={members} isCollapsed={collapsed} setIsCollapsed={setCollapsed} />
       </div>
     </div>
   );

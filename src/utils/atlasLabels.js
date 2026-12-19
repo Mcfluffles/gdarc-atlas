@@ -145,3 +145,38 @@ export function placeLabels(geometry, view, obstacles, widths, shield) {
   }
   return placed;
 }
+
+// Try short outward leaders along the lower and upper edges. Existing
+// captions have priority, and a leader must point to visible, unclipped land.
+export function placeSpecial(labels, entry, geometry, view, obstacles, width) {
+  const { points, record } = entry;
+  const { scale } = view;
+  if (scale <= 0 || (geometry.extent.right - geometry.extent.left) * scale < 270) return;
+  const clear = box => inside(box, view) &&
+    !labels.some(d => overlaps(d.box, box)) &&
+    !obstacles.boxes.some(other => overlaps(other, box)) &&
+    !obstacles.lanes.some(edge => crosses(box, edge)) &&
+    !geometry.frontierEdges.some(edge => crosses(box, edge)) &&
+    !polygonContains(geometry.frontier, [box.left, box.top]);
+  for (const direction of [1, -1]) {
+    for (const t of [.5, .4, .6, .3, .7, .2, .8]) {
+      for (const [i, a] of points.entries()) {
+        const b = points[(i + 1) % points.length];
+        if (Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0])) continue;
+        const x = a[0] + (b[0] - a[0]) * t;
+        const edgeY = a[1] + (b[1] - a[1]) * t;
+        const y = edgeY + direction * 29 / scale;
+
+        const leader = bounds(x, edgeY + direction * 9 / scale, 1 / scale, 9 / scale);
+        if (!polygonContains(points, [x, edgeY - direction]) || !clear(leader)) continue;
+        for (const offset of [0, 18, 34, 48, -18, -34, -48]) {
+          if (Math.abs(offset) >= width / 2) continue;
+          const box = bounds(x + offset / scale, y, (width + 9) / (2 * scale), 11 / scale);
+          if (!clear(box)) continue;
+          labels.push({ key: record.id, text: record.caption, color: record.classification === 'neighbour' ? '#99e9dc' : '#ffcf82', size: 15, direction, offset, x, y, box });
+          return;
+        }
+      }
+    }
+  }
+}

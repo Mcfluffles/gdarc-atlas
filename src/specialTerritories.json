@@ -1,0 +1,21 @@
+[
+  {
+    "id": "void",
+    "name": "The Void (HY)",
+    "shortName": "Void",
+    "classification": "neighbour",
+    "status": "De facto neighbour",
+    "polity": "Commonwealth of Void",
+    "description": "The Void spans the seven systems of sector HY, outside the three duchies defined in Article IV of the Constitution of the Grand Duchy of Arclight.",
+    "caption": "The Void · HY",
+    "claim": {
+      "name": "Arclight claim",
+      "claimant": "Grand Duchy of Arclight",
+      "description": "The Grand Ducal Chancery has asserted sovereignty over the Void. The Commonwealth of Void does not recognise that claim."
+    },
+    "sector": "HY",
+    "sectorId": "sector-110",
+    "polygonId": "sector-sector-110",
+    "codes": ["HY-239", "HY-393", "HY-456", "HY-608", "HY-784", "HY-865", "HY-976"]
+  }
+]

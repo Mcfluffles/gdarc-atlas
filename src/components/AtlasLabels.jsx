@@ -1,9 +1,9 @@
 import { useLayoutEffect } from 'react';
 import { select, zoomTransform } from 'd3';
 import { useDataPoints } from '../contexts/DataPointContext';
-import { bounds, captions, labelRegions, placeLabels, viewport } from '../utils/atlasLabels';
+import { bounds, captions, labelRegions, placeLabels, placeSpecial, viewport } from '../utils/atlasLabels';
 
-function measureLabels(group) {
+function measureLabels(group, entries) {
   const probe = group.append('text');
   function measure(text, size) {
     probe.attr('font-size', size).text(text);
@@ -14,6 +14,7 @@ function measureLabels(group) {
     compact: Math.max(measure('Duchy of', 14), measure('Arclight', 17))
   };
   for (const { key, text } of captions) widths[key] = measure(text, 19);
+  for (const { record } of entries) widths[record.id] = measure(record.caption, 15);
   probe.remove();
   return widths;
 }
@@ -48,7 +49,7 @@ function draw(group, labels, scale, shield, widths) {
     .attr('transform', d => `translate(${d.x},${d.y}) scale(${1 / scale})`);
   nodes.each(function(d) {
     const node = select(this);
-    const offset = d.mark ? 21 : 0;
+    const offset = d.mark ? 21 : d.offset || 0;
     const rows = d.key !== 'realm' ? [[d.text, d.size, 0, d.color]] : d.compact
       ? [['Grand', 14, -17, '#fff7e4'], ['Duchy of', 14, -1, '#fff7e4'], ['Arclight', 17, 17, '#efc572']]
       : [['Grand Duchy of', 15, -11, '#fff7e4'], ['Arclight', 21, 9, '#efc572']];
@@ -67,7 +68,7 @@ function draw(group, labels, scale, shield, widths) {
 
 const emptyNames = {};
 
-export default function AtlasLabels({ mapRef, result, shield }) {
+export default function AtlasLabels({ mapRef, result, shield, showSpecial }) {
   const { systemNames = emptyNames, isOverlayVisible } = useDataPoints();
   useLayoutEffect(() => {
     const { g, svg, zoom } = mapRef.current;
@@ -76,7 +77,8 @@ export default function AtlasLabels({ mapRef, result, shield }) {
     const group = g.insert('g', 'path[id]').attr('class', 'atlas-labels')
       .attr('pointer-events', 'none').attr('aria-hidden', true);
     const geometry = labelRegions(result.borders);
-    const widths = measureLabels(group);
+    const entries = Array.from(result.special.entries.values()).filter(e => e.points);
+    const widths = measureLabels(group, entries);
     const obstacles = mapObstacles(g, result.members, systemNames, isOverlayVisible);
     let frame, dirty = true;
     let extra = [];
@@ -101,6 +103,9 @@ export default function AtlasLabels({ mapRef, result, shield }) {
         occupied.boxes.push(bounds(x, y, handle.width / (2 * view.scale), handle.height / (2 * view.scale)));
       }
       const labels = placeLabels(geometry, view, occupied, widths, shield);
+      if (showSpecial) {
+        for (const entry of entries) placeSpecial(labels, entry, geometry, view, occupied, widths[entry.record.id]);
+      }
       draw(group, labels, view.scale, shield, widths);
     }
     function schedule() {
@@ -124,6 +129,6 @@ export default function AtlasLabels({ mapRef, result, shield }) {
       if (frame != null) cancelAnimationFrame(frame);
       group.remove();
     };
-  }, [mapRef, result, systemNames, isOverlayVisible, shield]);
+  }, [mapRef, result, systemNames, isOverlayVisible, shield, showSpecial]);
   return null;
 }
