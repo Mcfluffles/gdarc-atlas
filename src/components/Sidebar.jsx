@@ -295,7 +295,7 @@ const GatewayLegend = () => (
     </div>
 );
 
-const Sidebar = ({ members, isCollapsed, setIsCollapsed }) => {
+const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => {
   const { universeData, planetData, materials, populationData } = useContext(GraphContext);
   const { selectedSystem, selectionRevision, isPathfindingEnabled, highlightSelectedSystem } = useContext(SelectionContext);
   const picker = useRef(null);
@@ -605,7 +605,7 @@ const Sidebar = ({ members, isCollapsed, setIsCollapsed }) => {
               </select>
             </label>
           )}
-          <DuchyBrowser key={selectionRevision} members={members} visible={!isCollapsed}
+          <DuchyBrowser special={special} onFocus={onFocus} key={selectionRevision} members={members} visible={!isCollapsed}
             renderPlanets={renderPlanets} picker={picker} />
         </> : !isCollapsed && renderGatewayContent()}
       </div>

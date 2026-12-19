@@ -54,7 +54,7 @@ separate available count. The College of Heralds alone publishes standings,
 holders, instruments and armorial links. The date refers to its collection.
 Only an explicit **Vacant** indicates a vacancy.
 
-Opening or switching profiles makes one anonymous, uncached GET for all
+Opening or switching duchy profiles makes one anonymous, uncached GET for all
 three peerages at `https://heralds.gdarc.space/api/public/atlas/v1/peerages`.
 The Atlas checks the v1 collection and public register paths before showing
 any claims. It drops old results when hidden and refreshes on reopening,
@@ -150,6 +150,54 @@ constitutional name. Update the expected counts and exclusions in
 Validation requires a unique matching SystemId in both bundled JSON snapshots
 and one SVG rectangle with that exact ID. The app skips invalid matches,
 flags an incomplete layer and logs details to the console.
+
+## The Void and special territorial designations
+
+The 54 systems assigned to the three duchies remain separate from the
+seven systems of **The Void (HY)**. The Grand Ducal Chancery has asserted
+sovereignty over the Void. The Commonwealth of Void does not recognise
+that claim. HY falls outside the three duchies defined in Article IV.
+The claim conveys no ownership of player assets and has no College lookup.
+
+Select HY-393 and choose **View claim**, or open **Claims & dependencies**
+below the three Great Peerages in the directory. **All duchies** returns
+to the directory from any selected system. **Focus Void** fits the sector
+and reveals the map on a phone. Reopen **System details** to resume the
+profile. **Back** restores the previous panel and focus, while **Fit Arclight**
+restores the regional view. During pathfinding you can browse
+and focus without adding waypoints.
+
+In **Legend**, toggle **Claims & dependencies** independently of the three
+duchies. **Borders** controls the long amber dashes, **Shading** the diagonal
+gold hatch, and **Labels** the “The Void · Claimed” callout where space
+permits. The solid gold frontier and fine sector dashes retain their
+original meanings. Hiding graphics leaves textual status available.
+
+### Revising a designation
+
+Edit [src/specialTerritories.json](src/specialTerritories.json). Each record
+needs a unique stable ID, name, short name, caption, status, public
+description, sector, exact codes, expected SectorId and explicit polygonId.
+Only include an optional HTTPS `source` after verifying it is public.
+Keep presentation in [SpecialMap.jsx](src/components/SpecialMap.jsx).
+Use `claim` with a named `claimant`, `dependency` with an `authority` and
+explicit `relationship`, or `special` with its own `label`. Keep these
+records separate from Article IV assignments and the College contract.
+
+HY lists HY-239, HY-393, HY-456, HY-608, HY-784, HY-865 and HY-976.
+Both snapshots give `sector-110`. The SVG uses `sector-sector-110` and
+`text_sector-sector-110`. Preserve the doubled prefix. The original
+eight-vertex polygon slightly overlaps SL, UQ and EL. An even-odd clip
+excludes the corrected Arclight frontier from both the hatch and stroke,
+including when ordinary borders or shading are hidden.
+
+Rerun the checks above and update the reviewed fixtures when mappings
+change. Verify both snapshots, exact SVG IDs, all listed centres and zero
+foreign centres, the three overlap samples, and the unchanged ducal totals.
+Check the legend and callout at regional and full zoom, route protection,
+phone navigation and gateway restoration. If geometry or the frontier
+fails validation, the Atlas warns separately, withholds the affected
+graphics and disables focus. Resolved choices remain available.
 
 ## Borders and validation
 

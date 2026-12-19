@@ -11,7 +11,10 @@ import * as d3 from 'd3';
 import Territories from './components/Territories';
 import { DataPointContext } from './contexts/DataPointContext';
 import duchies from './territories.json';
-import { resolveTerritories } from './utils/territories';
+import records from './specialTerritories.json';
+import { resolveSpecial } from './utils/specialTerritories';
+import { symbols } from './components/SpecialMap';
+import { mapIndex, resolveTerritories } from './utils/territories';
 
 // CRA's Jest cannot parse D3's ESM entry. Exercise its shipped UMD build.
 jest.mock('d3', () => require('../node_modules/d3/dist/d3.min.js'));
@@ -167,7 +170,9 @@ test.each(['polygon', 'record'])('missing %s falls back to fitting valid rings',
   const { node, dispose } = renderMap(copy, { universe, stars: data });
   expect(node.querySelectorAll('.territories circle')).toHaveLength(missing === 'record' ? 53 : 54);
   expect(node.querySelector('.political-map, .atlas-replaced, .atlas-labels')).toBeNull();
-  expect(screen.getByRole('status')).toHaveTextContent('incomplete');
+  expect(screen.getByText('Arclight overlay incomplete')).toBeInTheDocument();
+  expect(screen.getByText(/Special overlay incomplete.*frontier unavailable/)).toBeInTheDocument();
+  expect(d3.select(node).selectAll('.special-map').size()).toBe(0);
   expect(warn).toHaveBeenCalled();
   warn.mockRestore();
   expect(d3.zoomTransform(node).k).toBeGreaterThan(1);
@@ -320,7 +325,7 @@ test('labels work alone, preserve preferences and clean up frames, zoom and resi
   try {
     const initial = d3.zoomTransform(node);
     check(true);
-    expect(node.querySelectorAll('[data-caption]')).toHaveLength(3);
+    expect(node.querySelectorAll('[data-caption]')).toHaveLength(4);
     toggle('Borders');
     toggle('Shading');
     check(true);
@@ -365,15 +370,18 @@ test('labels work alone, preserve preferences and clean up frames, zoom and resi
 describe('duchy navigation', () => {
   const original = global.fetch;
   const graph = { universeData: Object.fromEntries(universe.map(s => [s.SystemId, [s]])) };
-  const { members } = resolve();
+  const main = resolve();
+  const { members } = main;
+  const special = resolveSpecial(mapIndex(universe, stars, svg), main);
+  const focus = jest.fn();
   const select = jest.fn();
   const picker = { current: { focus: jest.fn() } };
   const systemId = code => universe.find(s => s.NaturalId === code).SystemId;
-  const browse = (selectedSystem, isPathfindingEnabled = false, resolved = members) => (
+  const browse = (selectedSystem, isPathfindingEnabled = false, resolved = members, claims = special) => (
     <GraphContext.Provider value={graph}>
       <SelectionContext.Provider value={{ selectedSystem, isPathfindingEnabled, highlightSelectedSystem: select }}>
         <div className="sidebar-content">
-          <DuchyBrowser members={resolved} picker={picker} visible renderPlanets={() => <p>Planet cards</p>} />
+          <DuchyBrowser special={claims} onFocus={focus} members={resolved} picker={picker} visible renderPlanets={() => <p>Planet cards</p>} />
         </div>
       </SelectionContext.Provider>
     </GraphContext.Provider>
@@ -414,10 +422,11 @@ describe('duchy navigation', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
-  test('unaffiliated systems retain a way back from the menu', () => {
+  test('Krupp and HY remain outside duchies and retain a way back from the menu', () => {
     for (const system of [systemId('OF-375'), universe.find(s => s.NaturalId.startsWith('HY-')).SystemId]) {
       const view = render(browse(system));
       expect(screen.queryByText('Explore duchy')).toBeNull();
+      expect(Boolean(screen.queryByText('View claim'))).toBe(system !== systemId('OF-375'));
       fireEvent.click(button('All duchies'));
       fireEvent.click(button(/Back to/));
       expect(button('All duchies')).toHaveFocus();
@@ -459,5 +468,182 @@ describe('duchy navigation', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(select).not.toHaveBeenCalled();
     dispose();
+  });
+
+  test('Void directory and HY-393 support focus, browsing and protected routes without College', () => {
+    const view = render(browse(null));
+    fireEvent.click(button(/The Void/));
+    expect(screen.getByRole('heading', { name: 'The Void (HY)' })).toHaveFocus();
+    expect(screen.getByText(/Commonwealth of Void does not recognise/)).toBeInTheDocument();
+    fireEvent.click(button('Focus Void'));
+    expect(focus).toHaveBeenCalledWith(special.entries.get('void'));
+    fireEvent.click(button(/Back to All duchies/));
+    expect(button(/The Void/)).toHaveFocus();
+    view.unmount();
+    const selected = systemId('HY-393');
+    const { rerender } = render(browse(selected, true));
+    expect(screen.getByText('Planet cards')).toBeInTheDocument();
+    fireEvent.click(button('View claim'));
+    expect(screen.getByText(/Turn off Pathfinding/)).toBeInTheDocument();
+    for (const code of records[0].codes) expect(button(code)).toBeDisabled();
+    fireEvent.click(button(/Back to HY-393/));
+    expect(button('View claim')).toHaveFocus();
+    expect(select).not.toHaveBeenCalled();
+    rerender(browse(selected));
+    fireEvent.click(button('View claim'));
+    for (const code of records[0].codes) {
+      fireEvent.click(button(code));
+      expect(select).toHaveBeenLastCalledWith(systemId(code));
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test('incomplete claim retains other choices but cannot focus', () => {
+    const missing = resolveSpecial(mapIndex(universe, stars.filter(s => s.NaturalId !== 'HY-239'), svg), main);
+    render(browse(systemId('HY-393'), false, members, missing));
+    fireEvent.click(button('View claim'));
+    expect(button('Focus Void')).toBeDisabled();
+    expect(screen.getByText(/7 systems · 6 available/)).toBeInTheDocument();
+    expect(screen.getByText('HY-239 · Unavailable')).toBeInTheDocument();
+    expect(button('HY-393')).toBeEnabled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('special geography', () => {
+  const main = resolve();
+  const data = mapIndex(universe, stars, svg);
+  const [claim] = records;
+  const hy = universe.find(s => s.NaturalId === 'HY-393');
+  const result = resolveSpecial(data, main);
+  const { points } = result.entries.get('void');
+
+  test('only the exact seven HY centres are inside the eight-sided source polygon', () => {
+    expect(records).toHaveLength(1);
+    expect(result.errors).toEqual([]);
+    expect(claim).toMatchObject({
+      id: 'void', sector: 'HY', sectorId: 'sector-110', polygonId: 'sector-sector-110',
+      codes: ['HY-239', 'HY-393', 'HY-456', 'HY-608', 'HY-784', 'HY-865', 'HY-976']
+    });
+    expect(points).toHaveLength(8);
+    expect(result.lookup.size).toBe(7);
+    expect(main.members.size).toBe(54);
+    const inside = [];
+    d3.select(svg).selectAll('rect[id]:not(#rect1)').each(function() {
+      const centre = ['x', 'y'].map((key, i) =>
+        +this.getAttribute(key) + this.getAttribute(i ? 'height' : 'width') / 2);
+      if (d3.polygonContains(points, centre)) inside.push(this.id);
+    });
+    for (const id of inside) {
+      expect(main.members.has(id)).toBe(false);
+      expect(result.lookup.get(id)).toBe(claim);
+    }
+    expect(inside.map(id => data.sources[0].ids.get(id)[0].NaturalId).sort()).toEqual(claim.codes);
+  });
+
+  test('rejects ambiguous, foreign, missing and inconsistent members locally', () => {
+    for (const change of [
+      { codes: [...claim.codes, 'HY-393'] }, { codes: [...claim.codes, 'SL-806'] },
+      { codes: claim.codes.slice(1) }, { sectorId: 'sector-40' }, { polygonId: 'sector-110' }
+    ]) {
+      const bad = resolveSpecial(data, main, [{ ...claim, ...change }]);
+      expect(bad.errors.length).toBeGreaterThan(0);
+      expect(bad.entries.get('void').points).toBeNull();
+    }
+    expect(resolveSpecial(data, main, [claim, claim]).entries.size).toBe(0);
+    for (const rows of [
+      universe.filter(r => r !== hy), [...universe, hy],
+      universe.map(r => r === hy ? { ...hy, SectorId: 'sector-40' } : r)
+    ]) {
+      const bad = resolveSpecial(mapIndex(rows, stars, svg), main);
+      expect(bad.lookup.size).toBe(6);
+      expect(bad.lookup.has(hy.SystemId)).toBe(false);
+      expect(bad.entries.get('void').points).toBeNull();
+    }
+    for (const borders of [null, { frontier: main.borders.frontier.slice(1) }]) {
+      expect(resolveSpecial(data, { ...main, borders }).entries.get('void').points).toBeNull();
+    }
+  });
+
+  test.each(['missing', 'malformed', 'star', 'coordinate'])('%s HY geometry leaves Arclight intact', kind => {
+    const copy = svg.cloneNode(true);
+    const polygon = d3.select(copy).select('#sector-sector-110');
+    const star = d3.select(copy).select('[id="' + hy.SystemId + '"]');
+    if (kind === 'missing') polygon.remove();
+    if (kind === 'malformed') polygon.attr('points', '0,0 10,10 0,10 5,0');
+    if (kind === 'star') star.remove();
+    if (kind === 'coordinate') star.attr('x', 'NaN');
+    const original = resolve(universe, copy);
+    expect(original.errors).toEqual([]);
+    expect(original.borders.frontier).toEqual(main.borders.frontier);
+    const bad = resolveSpecial(mapIndex(universe, stars, copy), original);
+    expect(bad.entries.get('void').points).toBeNull();
+    expect(bad.lookup.size).toBe(['star', 'coordinate'].includes(kind) ? 6 : 7);
+  });
+
+  test('future classifications require explicit facts and distinct line and hatch styles', () => {
+    const fixture = { ...claim, id: 'example', name: 'Fixture', status: 'Test', claimant: undefined };
+    for (const classification of ['unknown', 'claim', 'dependency', 'special']) {
+      expect(resolveSpecial(data, main, [{ ...fixture, classification }]).entries.size).toBe(0);
+    }
+    for (const change of [
+      { classification: 'dependency', authority: 'Example', relationship: 'Test relationship' },
+      { classification: 'special', label: 'Test designation' }
+    ]) expect(resolveSpecial(data, main, [{ ...fixture, ...change }]).errors).toEqual([]);
+    expect(new Set(Object.values(symbols).map(s => s.dash)).size).toBe(3);
+    expect(new Set(Object.values(symbols).map(s => s.angle)).size).toBe(3);
+  });
+
+  test('the same even-odd clip protects SL, UQ and EL across switches and remounts', () => {
+    const { node, update, dispose, zoom } = renderMap();
+    const map = d3.select(node);
+    const toggle = label => fireEvent.click(screen.getByLabelText(label));
+    const count = selector => map.selectAll(selector).size();
+    const frontier = map.select('.atlas-frontier').attr('d');
+    const check = () => {
+      expect(count('.special-map')).toBe(1);
+      expect(count('.special-map clipPath')).toBe(1);
+      expect(count('.special-map [id]:is(path,rect)')).toBe(0);
+      expect(map.select('.special-map').attr('pointer-events')).toBe('none');
+      const clip = map.select('.special-map clipPath');
+      expect(map.select('.special-map > path').attr('clip-path')).toBe('url(#' + clip.attr('id') + ')');
+      expect(clip.select('path').attr('clip-rule')).toBe('evenodd');
+      expect(clip.select('path').attr('d').endsWith(frontier)).toBe(true);
+      for (const [sector, point] of [['SL', [995.5, -149.5]], ['UQ', [994.75, -114.25]], ['EL', [1044.75, -197]]]) {
+        expect(d3.polygonContains(points, point)).toBe(true);
+        expect(d3.polygonContains(main.borders.sectors.find(s => s.sector === sector).points, point)).toBe(true);
+        expect(d3.polygonContains(main.borders.frontier, point)).toBe(true);
+      }
+    };
+    check();
+    const listener = 'zoom.' + map.select('.special-map pattern').attr('id').replace('-hatch', '');
+    expect(zoom.on(listener)).toBeDefined();
+    resetGraphState(null, 'STANDARD');
+    toggle('Shading');
+    check();
+    expect(count('.special-map pattern')).toBe(0);
+    expect(zoom.on(listener)).toBeUndefined();
+    toggle('Borders');
+    expect(count('.special-map')).toBe(0);
+    expect(count('[data-caption="void"]')).toBe(1);
+    toggle('Shading');
+    check();
+    expect(map.select('.special-map > path').attr('stroke')).toBeNull();
+    toggle('Claims & dependencies');
+    expect(count('.special-map, [data-caption="void"]')).toBe(0);
+    update(false);
+    update(true);
+    expect(count('.special-map')).toBe(0);
+    toggle('Claims & dependencies');
+    toggle('Borders');
+    for (let i = 0; i < 2; i++) {
+      check();
+      update(false);
+      expect(count('.special-map, pattern, clipPath')).toBe(0);
+      update(true);
+    }
+    check();
+    dispose();
+    expect(count('.special-map, pattern, clipPath')).toBe(0);
   });
 });

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "void",
+    "name": "The Void (HY)",
+    "shortName": "Void",
+    "classification": "claim",
+    "status": "Territorial claim",
+    "claimant": "Grand Duchy of Arclight",
+    "description": "The Grand Ducal Chancery has asserted sovereignty over the Void. The Commonwealth of Void does not recognise that claim. The sector is outside the three duchies defined in Article IV of the Constitution of the Grand Duchy of Arclight.",
+    "caption": "The Void · Claimed",
+    "sector": "HY",
+    "sectorId": "sector-110",
+    "polygonId": "sector-sector-110",
+    "codes": ["HY-239", "HY-393", "HY-456", "HY-608", "HY-784", "HY-865", "HY-976"]
+  }
+]

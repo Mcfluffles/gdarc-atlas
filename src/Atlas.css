@@ -151,7 +151,7 @@ footer { text-align: center; padding: 7px; font-size: 12px; color: #c0ccdb; bord
   vertical-align: middle;
 }
 .line-key span:nth-child(2)::before { border-top: 2px solid #f4eee0; }
-.line-key span:last-child::before { border-top: 1px dashed #ccd9e6; }
+.line-key span:nth-child(3)::before { border-top: 1px dashed #ccd9e6; }
 @media (max-width: 1099px) {
   .atlas-bar summary { float: none; text-align: center; margin: 0; }
   .atlas-key { justify-content: center; padding-bottom: 6px; }
@@ -184,7 +184,7 @@ footer { text-align: center; padding: 7px; font-size: 12px; color: #c0ccdb; bord
 }
 .duchy-browser > p, .college-records p { margin: 5px 0 10px; color: #d1deed; font-size: 14px; }
 .duchy-browser :is(.all-duchies, .back-link, .explore-duchy),
-.duchy-browser :is(.peerages, .college-records, details) button {
+.duchy-browser :is(.peerages, .college-records, .special-profile, details) button {
   background: #18324e;
   border: 1px solid #45617e;
   border-radius: 5px;
@@ -213,6 +213,13 @@ footer { text-align: center; padding: 7px; font-size: 12px; color: #c0ccdb; bord
 .college-records .holder-detail { white-space: pre-wrap; }
 @media (max-width: 1099px) {
   .duchy-browser :is(.all-duchies, .back-link, .explore-duchy),
-  .duchy-browser :is(.peerages, .college-records, details) button { min-height: 44px; }
+  .duchy-browser :is(.peerages, .college-records, .special-profile, details) button { min-height: 44px; }
   .duchy-browser summary { padding-block: 14px; }
 }
+.line-key .special-key::before { display: none; }
+.special-key svg { vertical-align: middle; margin-right: 6px; }
+.special-profile { font-size: 14px; line-height: 1.45; color: #d1deed; }
+.special-profile p { margin: 8px 0; }
+.special-profile strong, .special-title { color: #ffcf82; }
+.special-profile .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.special-profile button:disabled { cursor: default; color: #c0ccdb; }
