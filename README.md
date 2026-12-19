@@ -1,4 +1,58 @@
-# Taiyi's Prosperous Universe Map
+# The Grand Ducal Atlas
+
+This [Grand Duchy of Arclight](https://gdarc.space/) fork of
+[Taiyi-94’s Prosperous Universe Map](https://github.com/Taiyi-94/prun_universe_map)
+adds a political layer to the Prosperous Universe game map. The original map
+is copyright © 2024 Taiyi-94 and distributed under the [MIT License](LICENSE).
+
+## Run and check locally
+
+Use Node 24 and npm 11 (tested with 24.22.3 and 11.19.1).
+
+```sh
+npm ci
+npm start
+```
+
+Open http://localhost:3000. Choose a star or use **System details** to select
+by code. Use **Full universe** and **Fit Arclight** to change the view.
+The territory checkbox only changes the rings. Gateway mode temporarily hides
+them. On small screens open **Map tools** for search and filters. **Advanced
+Options** includes pathfinding, data overlays and gateway planning.
+
+```sh
+CI=true npm test -- --watchAll=false --runInBand
+npm run build
+npm run serve
+```
+
+The test command includes offline territory validation. The last command
+serves the production build at http://localhost:5000.
+
+## Political data
+
+Article IV of the Constitution of the Grand Duchy of Arclight defines the
+three Great Peerages and assigns nine sectors. The 54 individual systems in
+[src/territories.json](src/territories.json) are a working interpretation
+based on the connected group containing AM-783 within those sectors at
+`84a6ef4d01d583d0a1e443a9787e5046e59693b5`. The explicit list stays fixed
+when game connections or names change. Eleven disconnected systems sharing
+those prefixes and all of HY remain outside the assignment. The rings imply
+no ownership of player assets. Luminary is the alternate designation for
+Devoid, reflecting Mcfluffles’ style of Duke of Luminary.
+
+To amend an assignment, move or edit its quoted full NaturalId in the
+appropriate duchy’s sector array. Preserve leading zeros, keep the stable
+duchy key and store any alternate designation separately from the
+constitutional name. Update the expected counts and exclusions in
+[src/App.test.js](src/App.test.js) for reviewed changes and rerun the checks.
+Validation requires a unique matching SystemId in both bundled JSON snapshots
+and one SVG rectangle with that exact ID. The app skips invalid matches,
+flags an incomplete layer and logs details to the console.
+
+## Original project notes
+
+### Taiyi's Prosperous Universe Map
 An interactive, data-rich visualization of the Prosperous Universe game world. 
 This project provides a user-friendly interface for exploring star systems, planets, and their resources, 
 with features including:

@@ -16,7 +16,7 @@ const DataPointOverlay = ({ mapRef, mapRenderKey }) => {
 
   const renderOverlay = useCallback(() => {
     // Check if mapRef and the SVG group (g) are actually ready
-    if (!mapRef?.current?.g || mapRef.current.g.empty()) return;
+    if (!mapRenderKey || !mapRef?.current?.g || mapRef.current.g.empty()) return;
 
     const { g } = mapRef.current;
     
@@ -53,7 +53,7 @@ const DataPointOverlay = ({ mapRef, mapRenderKey }) => {
       g.append('text')
         .attr('class', 'system-name-label data-overlay')
         .attr('x', nodeX + (nodeWidth / 2))
-        .attr('y', nodeY + nodeHeight + 2)
+        .attr('y', nodeY + nodeHeight + 5)
         .attr('fill', '#CCCCCC')
         .attr('stroke', '#000000')
         .attr('stroke-width', 0.8 / zoomLevel)
