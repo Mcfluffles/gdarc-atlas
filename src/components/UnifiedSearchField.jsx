@@ -26,6 +26,14 @@ const UnifiedSearchField = () => {
   const wrapperRef = useRef(null);
 
   useEffect(() => {
+    if (!inputValue) {
+      setNotification('');
+      setDisambiguationOptions([]);
+      setShowDropdown(false);
+    }
+  }, [inputValue]);
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
         setShowDropdown(false);
@@ -88,7 +96,8 @@ const UnifiedSearchField = () => {
     setDisambiguationOptions([]);
     
     const results = await executeUnifiedSearch(option);
-    if (!results || results.length === 0) {
+    if (results === null) return;
+    if (results.length === 0) {
       setNotification('No matches found');
       setTimeout(() => setNotification(''), 3000);
     } else {
@@ -116,7 +125,8 @@ const UnifiedSearchField = () => {
 
     if (parsedCategory) {
       const results = await executeUnifiedSearch({ text: parsedText, category: parsedCategory });
-      if (!results || results.length === 0) {
+      if (results === null) return;
+      if (results.length === 0) {
         setNotification('No matches found');
         setTimeout(() => setNotification(''), 3000);
       } else {
@@ -149,7 +159,8 @@ const UnifiedSearchField = () => {
       handleSelect(suggestions[0]);
     } else {
       const results = await executeUnifiedSearch({ text: inputValue, category: 'General' });
-      if (!results || results.length === 0) {
+      if (results === null) return;
+      if (results.length === 0) {
         setNotification('No matches found');
         setTimeout(() => setNotification(''), 3000);
       } else {

@@ -27,7 +27,6 @@ const CX_SYSTEMS = [
 
 const UniverseMap = React.memo(({ shield }) => {
   const [special, setSpecial] = useState(null);
-  const [members, setMembers] = useState(() => new Map());
   const [collapsed, setCollapsed] = useState(window.innerWidth < 1100);
   const revealMap = () => {
     if (window.matchMedia('(max-width: 1099px), (max-height: 600px)').matches) setCollapsed(true);
@@ -37,7 +36,7 @@ const UniverseMap = React.memo(({ shield }) => {
   const { overlayProgram } = useCogcOverlay();
   
   // EXCESSIVE COMMENTING: Inject `filters` array to determine if the CoGC logical toggle is actively narrowing the dataset.
-  const { searchResults, isRelativeThreshold, filters, resourceTypeFilter } = useContext(SearchContext);
+  const { members, setMembers, searchResults, isRelativeThreshold, filters, resourceTypeFilter } = useContext(SearchContext);
   
   const { activeMode, gatewayData, setOriginById, addPlannedGateway, resetSelection, hoveredSystemId, getFtlDistance } = useMapMode();
 

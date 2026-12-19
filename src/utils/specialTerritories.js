@@ -15,7 +15,7 @@ function validRecord(record) {
       id === 'realm' || (record.source !== undefined && !/^https:\/\/[^\s]+$/.test(record.source)) ||
       !Array.isArray(codes) || !codes.length || !codes.every(text)) return false;
   switch (classification) {
-    case 'neighbour': return text(record.polity);
+    case 'neighbour': return record.polity === undefined || text(record.polity);
     case 'dependency': return text(record.authority) && text(record.relationship);
     case 'special': return text(record.label);
     default: return false;

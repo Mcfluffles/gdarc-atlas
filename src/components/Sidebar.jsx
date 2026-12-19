@@ -1,5 +1,6 @@
 import React, { useState, useContext, useMemo, useRef } from 'react';
 import ReactDOM from 'react-dom';
+import { facilities, hasFacilities, planetCode } from '../utils/searchFilters';
 import DuchyBrowser from './DuchyBrowser';
 import { ChevronRight, ChevronLeft, Earth, Cloud, Thermometer, Gauge, Weight, Users, X, Plus } from 'lucide-react';
 import { GraphContext } from '../contexts/GraphContext';
@@ -304,7 +305,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
   React.useEffect(() => {
     if (selectedSystem && !isPathfindingEnabled) setIsCollapsed(false);
   }, [selectedSystem, selectionRevision, isPathfindingEnabled, setIsCollapsed]);
-  const { searchMaterial, searchResults, isRelativeThreshold, isCompanySearch } = useContext(SearchContext);
+  const { searchMaterial, searchResults, isRelativeThreshold, isCompanySearch, filters } = useContext(SearchContext);
   const { activeMode, gatewayData, removePlannedGateway, candidateList, addPlannedGateway, addDualRoute, setHoveredSystemId } = useMapMode();
   const { overlayProgram } = useCogcOverlay();
   
@@ -329,26 +330,9 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
     return relevantProgram || null;
   };
 
-  const isCardHighlighted = (planetId, planet) => {
-    const isPlanetInSearchResults = searchResults.some(result =>
-      (result.type === 'planet' && result.id === planetId) ||
-      (result.type === 'company_base' && result.planetNaturalId === planetId)
-    );
-    if (selectedProgramValue) {
-        const activeCogc = getActiveCogc(planet);
-        if (activeCogc && activeCogc.ProgramType === selectedProgramValue) return true;
-    }
-    return isPlanetInSearchResults;
-  };
-
-  const isResourceHighlighted = (materialId, planetId) => {
-    const isPlanetInSearchResults = searchResults.some(result =>
-      (result.type === 'planet' && result.id === planetId) ||
-      (result.type === 'material' && result.planetId === planetId) ||
-      (result.type === 'company_base' && result.planetNaturalId === planetId)
-    );
-    const isMaterialInSearchMaterial = searchMaterial.includes(materialId);
-    return (isMaterialInSearchMaterial && isPlanetInSearchResults) || (isCompanySearch && isPlanetInSearchResults);
+  const isCardHighlighted = (planet, match) => {
+    if (match && (match.type !== 'material' || filters.facilities.length)) return true;
+    return selectedProgramValue && getActiveCogc(planet)?.ProgramType === selectedProgramValue;
   };
 
   const isConditionAbnormal = (condition, value) => {
@@ -409,7 +393,11 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
       <>
         {sortedPlanets && sortedPlanets.map((planet) => {
           const activeCogc = getActiveCogc(planet);
-          const shouldHighlightCard = isCardHighlighted(planet.PlanetNaturalId, planet);
+          const match = searchResults.find(result =>
+            result.systemId === selectedSystem && planetCode(result) === planet.PlanetNaturalId);
+          const shouldHighlightCard = isCardHighlighted(planet, match);
+          const matchedFacilities = match && filters.facilities.length > 0 && hasFacilities(planet, filters.facilities);
+          const date = planet.Timestamp?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
 
           return (
             <div key={planet.PlanetNaturalId} className={`planet-info-sb ${shouldHighlightCard ? 'highlighted' : ''}`}>
@@ -432,9 +420,13 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                   <WorkforceIcon planetId={planet.PlanetNaturalId} populationData={populationData} />
                 )}
               </h3>
+              {matchedFacilities && <div className="facility-match">
+                <strong>{filters.facilities.map(field => facilities[field]).join(' · ')}</strong>
+                {date && <div>Snapshot <time dateTime={date}>{date}</time></div>}
+              </div>}
               <ul>
                 {planet.Resources.map((resource, idx) => {
-                  const shouldHighlightResource = isResourceHighlighted(resource.MaterialId, planet.PlanetNaturalId);
+                  const shouldHighlightResource = match && (isCompanySearch || searchMaterial.includes(resource.MaterialId));
                   
                   return (
                     <li
@@ -460,7 +452,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                   );
                 })}
               </ul>
-              {isCompanySearch && shouldHighlightCard && <div className="company-base-indicator">Company Base</div>}
+              {isCompanySearch && match && <div className="company-base-indicator">Company Base</div>}
             </div>
           );
         })}

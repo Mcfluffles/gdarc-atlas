@@ -474,11 +474,11 @@ describe('duchy navigation', () => {
     const view = render(browse(null));
     fireEvent.click(button(/The Void/));
     expect(screen.getByRole('heading', { name: 'The Void (HY)' })).toHaveFocus();
-    expect(screen.getByText('De facto neighbour')).toBeInTheDocument();
-    expect(screen.getByText('Commonwealth of Void')).toBeInTheDocument();
+    expect(screen.getByText('De facto independent state')).toBeInTheDocument();
+    expect(screen.getByText(/The Void governs its own affairs/)).toBeInTheDocument();
     expect(screen.queryByText('View claim')).toBeNull();
     fireEvent.click(screen.getByText('Arclight claim'));
-    expect(screen.getByText(/Commonwealth of Void does not recognise/)).toBeVisible();
+    expect(screen.getByText(/The Grand Duchy of Arclight has asserted a claim to the Void/)).toBeVisible();
     fireEvent.click(button('Focus Void'));
     expect(focus).toHaveBeenCalledWith(special.entries.get('void'));
     fireEvent.click(button(/Back to All duchies/));
@@ -596,7 +596,11 @@ describe('special geography', () => {
 
   test('future classifications require explicit facts and distinct line and hatch styles', () => {
     const fixture = { ...neighbour, id: 'example', name: 'Fixture', status: 'Test', claim: undefined, polity: undefined };
-    for (const classification of ['unknown', 'claim', 'neighbour', 'dependency', 'special']) {
+    expect(resolveSpecial(data, main, [fixture]).errors).toEqual([]);
+    for (const change of [{ polity: ' ' }, { polity: null }, { status: undefined }]) {
+      expect(resolveSpecial(data, main, [{ ...fixture, ...change }]).entries.size).toBe(0);
+    }
+    for (const classification of ['unknown', 'claim', 'dependency', 'special']) {
       expect(resolveSpecial(data, main, [{ ...fixture, classification }]).entries.size).toBe(0);
     }
     for (const change of [

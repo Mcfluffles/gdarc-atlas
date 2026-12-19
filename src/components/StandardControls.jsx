@@ -1,11 +1,16 @@
 import React, { useContext } from 'react';
 import { BasicFilters, AdvancedFilters } from './FilterCategories';
 import UnifiedSearchField from './UnifiedSearchField';
+import { territories, facilities } from '../utils/searchFilters';
 import InfoTooltip from './InfoTooltip';
 import { SearchContext } from '../contexts/SearchContext';
 
 const StandardControls = () => {
-  const { clearSearch, showAdvanced, setShowAdvanced } = useContext(SearchContext);
+  const { clearSearch, showAdvanced, setShowAdvanced, filters } = useContext(SearchContext);
+  const restrictions = [
+    filters.territory !== 'all' && territories[filters.territory],
+    ...filters.facilities.map(field => facilities[field])
+  ].filter(Boolean);
 
   return (
     <div className="standard-controls-container" style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
@@ -15,6 +20,7 @@ const StandardControls = () => {
         <div className="std-left-group" style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: '10px' }}>
           <button
             className="filter-toggle"
+            aria-expanded={showAdvanced}
             onClick={() => setShowAdvanced(!showAdvanced)}
             style={{ marginBottom: '2px' }}
           >
@@ -35,6 +41,9 @@ const StandardControls = () => {
 
       </div>
 
+      {!showAdvanced && restrictions.length > 0 && (
+        <div className="filter-summary" role="status">Filtering by {restrictions.join(' · ')}</div>
+      )}
       {showAdvanced && (
         <div className="std-bottom-row" style={{ width: '100%' }}>
           <AdvancedFilters />

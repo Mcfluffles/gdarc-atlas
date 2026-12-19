@@ -4,14 +4,13 @@
     "name": "The Void (HY)",
     "shortName": "Void",
     "classification": "neighbour",
-    "status": "De facto neighbour",
-    "polity": "Commonwealth of Void",
-    "description": "The Void spans the seven systems of sector HY, outside the three duchies defined in Article IV of the Constitution of the Grand Duchy of Arclight.",
+    "status": "De facto independent state",
+    "description": "The Void governs its own affairs. It lies outside the three duchies of Arclight.",
     "caption": "The Void · HY",
     "claim": {
       "name": "Arclight claim",
       "claimant": "Grand Duchy of Arclight",
-      "description": "The Grand Ducal Chancery has asserted sovereignty over the Void. The Commonwealth of Void does not recognise that claim."
+      "description": "The Grand Duchy of Arclight has asserted a claim to the Void."
     },
     "sector": "HY",
     "sectorId": "sector-110",

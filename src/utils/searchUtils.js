@@ -1,5 +1,4 @@
 import * as d3 from 'd3';
-import { resetGraphState } from '../utils/graphUtils';
 import { colors } from '../config/config';
 import { phaseMultiplier } from '../constants/phaseMultiplier';
 
@@ -7,17 +6,15 @@ export const clearHighlights = () => {
   d3.selectAll('.search-highlight')
     .classed('search-highlight', false)
     .attr('fill', colors.resetSystemFill)
+    .attr('fill-opacity', colors.resetSystemFillOpacity)
     .attr('stroke', colors.resetSystemStroke)
     .attr('stroke-width', colors.resetSystemStrokeWidth);
 
-  // EXCESSIVE COMMENTING: Actively scrub all dynamically generated percentage/star SVG text overlays whenever the map resets.
+  // Route strokes and gateway graphics belong to their own layers.
   d3.selectAll('.search-overlay-text').remove();
-
-  resetGraphState();
 };
 
 export const highlightSearchResults = (searchResults, highestFactorLiquid, highestFactorGaseous, highestFactorMineral, isRelativeThreshold = false, resourceTypeFilter = 'ALL') => {
-  console.log(highestFactorLiquid, highestFactorGaseous, highestFactorMineral)
 
   const colorScaleLiquid = d3.scaleLinear()
     .domain([0, highestFactorLiquid])
