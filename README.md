@@ -18,7 +18,8 @@ Open http://localhost:3000. Choose a star or use **System details** to select
 by code. Use **Full universe** and **Fit Arclight** to change the view.
 **Arclight territories** toggles all political graphics while preserving the
 selected system's affiliation in the sidebar. Expand **Legend** to toggle
-**Borders** and **Shading** independently. Turn both off for rings alone.
+**Borders**, **Shading** and **Labels** independently. Turn all three off for
+rings alone. The shield in the masthead stays visible.
 The gold line traces the Grand Duchy, thin solid lines separate duchies and
 fine dashes separate their sectors. The dashed lines hide at full-universe
 zoom. Gateway mode temporarily hides all political graphics and restores
@@ -35,6 +36,35 @@ npm run serve
 
 The test command includes offline territory validation. The last command
 serves the production build at http://localhost:5000.
+
+## Map labels and heraldry
+
+At regional fit the Atlas names Arclight, Devoid and The March. At full
+universe it uses a single Grand Duchy of Arclight caption with the realm
+shield where space permits. Close zoom leaves room for the native sector
+initials and system names. If a caption cannot fit, the legend and system
+details still identify the duchies.
+
+[src/utils/atlasLabels.js](src/utils/atlasLabels.js) keeps candidate positions
+in SVG coordinates, keyed by duchy. It checks padded text against the
+corrected outer and ducal edges, the visible pane, systems, labels and lanes.
+On small screens a short leader can point to a clear frontier segment.
+These display positions imply no seats or assignments. When editing them,
+run the offline tests and inspect both camera presets with the sidebar open
+and closed.
+
+The owner supplied [ArclightEscutcheon.webp](public/heraldry/ArclightEscutcheon.webp)
+in `ArclightEscutcheon.zip` for this Atlas. The artwork represents the entire
+Grand Duchy. Its provenance is separate from Taiyi-94’s MIT-licensed code.
+The bundled transparent WebP is unchanged (920 × 1093, 32,448 bytes).
+Verify with `sha256sum public/heraldry/ArclightEscutcheon.webp` against
+`98998795eed6b72856961f669cacc18e64312e2d6accd5a6a4151f1ecbd10fd3`.
+
+There are no individual duchy arms in this release. For future approved
+artwork, document its provenance, verify the local asset and associate it
+optionally by the stable key `arclight`, `devoid` or `march` in
+`src/territories.json`. Keep the existing name and swatch when absent and
+only request a file if an association exists.
 
 ## Political data
 

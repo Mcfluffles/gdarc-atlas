@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AtlasLabels from './AtlasLabels';
 import PoliticalMap from './PoliticalMap';
 import { zoomIdentity } from 'd3';
 import duchies from '../territories.json';
@@ -29,11 +30,12 @@ function fit({ svg, zoom }, { members, borders }) {
     .scale(k).translate(-(left + right) / 2, -(top + bottom) / 2));
 }
 
-export default function Territories({ mapRef, mapRenderKey, standard, onMembers, onCamera }) {
+export default function Territories({ shield, mapRef, mapRenderKey, standard, onMembers, onCamera }) {
   const { records, error } = useDataPoints();
   const [enabled, setEnabled] = useState(true);
   const [borders, setBorders] = useState(true);
   const [shading, setShading] = useState(true);
+  const [labels, setLabels] = useState(true);
   const [result, setResult] = useState(null);
   const cameraUsed = useRef(false);
   const visible = standard && enabled;
@@ -75,6 +77,7 @@ export default function Territories({ mapRef, mapRenderKey, standard, onMembers,
   return (
     <div className="atlas-bar">
       {visible && <PoliticalMap mapRef={mapRef} geometry={result?.borders} borders={borders} shading={shading} />}
+      {visible && labels && result?.borders && <AtlasLabels mapRef={mapRef} result={result} shield={shield} />}
       <button disabled={!result?.members.size} onClick={() => {
         onCamera();
         fit(mapRef.current, result);
@@ -93,6 +96,7 @@ export default function Territories({ mapRef, mapRenderKey, standard, onMembers,
             <div className="layer-options">
               <label><input type="checkbox" checked={borders} onChange={e => setBorders(e.target.checked)} /> Borders</label>
               <label><input type="checkbox" checked={shading} onChange={e => setShading(e.target.checked)} /> Shading</label>
+              <label><input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} /> Labels</label>
             </div>
             <div className="line-key">
               <span>Frontier<b className="line-description">, thick gold line</b></span>
