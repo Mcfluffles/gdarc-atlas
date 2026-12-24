@@ -5,7 +5,7 @@ import * as d3 from 'd3';
 import { GraphContext } from './contexts/GraphContext';
 import { SearchContext, SearchProvider } from './contexts/SearchContext';
 import { SelectionContext } from './contexts/SelectionContext';
-import { CogcOverlayProvider } from './contexts/CogcOverlayContext';
+import { CogcOverlayProvider, groupChambers } from './contexts/CogcOverlayContext';
 import { DataPointContext } from './contexts/DataPointContext';
 import { MapModeProvider } from './contexts/MapModeContext';
 import StandardControls from './components/StandardControls';
@@ -351,9 +351,6 @@ test('program filtering expires without data reload and leaves general chambers 
   const app = await mount({ ...graph, planetData: { west: [row, { ...row, PlanetNaturalId: 'OF-259b', CurrentCOGCProgram: null, CurrentCOGCProgramEndTime: null }] } });
   app.filter({ cogcProgram: ['A'] });
   await app.run('Trinity');
-  expect(app.state().searchResults.map(planetCode)).toEqual(['OF-259a']);
-  app.filter({ cogcProgram: ['A'], includeSchedule: true });
-  await tick();
   expect(app.state().searchResults).toHaveLength(2);
   const calls = global.fetch.mock.calls.length;
   await act(async () => jest.advanceTimersByTime(1100));
@@ -392,7 +389,61 @@ test('hover renders literal names and the same confirmed interval as search', as
   await act(async () => jest.advanceTimersByTime(420));
   const panel = document.querySelector('.info-panel');
   expect(panel).toHaveTextContent(markup);
-  expect(panel).toHaveTextContent('Confirmed');
+  expect(panel).toHaveTextContent('Upkeep · Unknown');
   expect(panel.querySelector('img')).toBeNull();
   clear();
+});
+
+test('upkeep, program, resources, facility and territory intersect per planet and count once', async () => {
+  const now = Date.now();
+  const make = (code,type,due,warehouse) => planet(code,{
+    SystemId:'west',HasChamberOfCommerce:true,HasWarehouse:warehouse,Resources:[gas],
+    COGCPrograms:[{ProgramType:type,StartEpochMs:now-10000,EndEpochMs:now+86400000}],
+    COGCUpkeeps:['RAT','DW','PE','MCG'].map(Ticker=>({Ticker,Amount:30,CurrentAmount:0,
+      DueDate:new Date(now+due).toISOString()}))
+  });
+  const west = [make('OF-259a','A',100000,true),make('OF-259b','B',-1,true),make('OF-259c','A',100000,false)];
+  const app = await mount({...graph,planetData:{west}},true);
+  app.resolve(members);
+  app.filter({upkeep:['Overdue'],cogcProgram:['A'],territory:'march',facilities:['HasWarehouse']});
+  await app.run('Trinity');
+  expect(app.state().searchResults).toEqual([]);
+  app.filter({upkeep:['Overdue','Due soon']});
+  await app.run('HE3','Resource');
+  const {chambers,searchResults} = app.state();
+  expect(searchResults.map(planetCode)).toEqual(['OF-259a']);
+  const overlay = groupChambers(chambers,[...searchResults,...searchResults],'A');
+  expect(overlay.matches.size).toBe(1);
+  expect(overlay.systems.get('west')).toMatchObject({count:1,state:'Due soon'});
+  expect(groupChambers(chambers,null,'ALL').systems.get('west')).toMatchObject({count:3,state:'Overdue'});
+  fireEvent.change(screen.getByLabelText('Chamber map'),{target:{value:'upkeep'}});
+  fireEvent.click(screen.getByLabelText('Stale only'));
+  await tick();
+  expect(app.state().searchResults).toEqual([]);
+  click('Clear');
+  expect(app.state().filters).toMatchObject({upkeep:[],cogcProgram:[],staleOnly:false});
+  expect(app.state().mode).toBe('off');
+});
+
+test('running search crosses the due-soon threshold, deadline and tab resume without fetching',async()=>{
+  const start = Date.now();
+  const bill = ['DW','MCG','PE','RAT'].map(Ticker=>({Ticker,Amount:2,CurrentAmount:1,
+    DueDate:new Date(start+48*3600000+1000).toISOString()}));
+  const p = planet('OF-259a',{HasChamberOfCommerce:true,COGCUpkeeps:bill,UpkeepSeenAt:start});
+  const app = await mount({...graph,planetData:{west:[p]}});
+  app.filter({upkeep:['Due soon']});
+  await app.run('Trinity');
+  const calls = global.fetch.mock.calls.length;
+  expect(app.state().searchResults).toHaveLength(0);
+  await act(async()=>jest.advanceTimersByTime(1000));
+  await tick();
+  expect(app.state().searchResults).toHaveLength(1);
+  jest.setSystemTime(start+48*3600000+1000);
+  act(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await tick();
+  expect(app.state().searchResults).toHaveLength(0);
+  app.filter({upkeep:['Overdue'],staleOnly:true});
+  await tick();
+  expect(app.state().searchResults).toHaveLength(1);
+  expect(global.fetch).toHaveBeenCalledTimes(calls);
 });

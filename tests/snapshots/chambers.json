@@ -1,0 +1,198 @@
+[
+  {
+    "sampledAt": "2026-12-24T04:25:35Z",
+    "planet": {
+      "PlanetId": "381642dda82208f46241a39626755030",
+      "NaturalId": "JS-572c",
+      "HasChamberOfCommerce": true,
+      "Timestamp": "2026-12-24T01:20:23.087884Z",
+      "CurrentCOGCProgram": "ADVERTISING_RESOURCE_EXTRACTION",
+      "CurrentCOGCProgramEndTime": "2026-12-25T00:14:52.586Z",
+      "COGCPrograms": [
+        {
+          "Type": "ADVERTISING_RESOURCE_EXTRACTION",
+          "StartTime": "2026-12-18T00:14:52.586Z",
+          "EndTime": "2026-12-25T00:14:52.586Z"
+        },
+        {
+          "Type": "ADVERTISING_RESOURCE_EXTRACTION",
+          "StartTime": "2026-12-25T00:14:52.586Z",
+          "EndTime": "2027-01-01T00:14:52.586Z"
+        }
+      ],
+      "COGCUpkeeps": [
+        {
+          "Ticker": "DW",
+          "Amount": 30,
+          "CurrentAmount": 30,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        },
+        {
+          "Ticker": "MCG",
+          "Amount": 40,
+          "CurrentAmount": 40,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        },
+        {
+          "Ticker": "RAT",
+          "Amount": 20,
+          "CurrentAmount": 20,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        },
+        {
+          "Ticker": "PE",
+          "Amount": 40,
+          "CurrentAmount": 40,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        }
+      ]
+    }
+  },
+  {
+    "sampledAt": "2026-12-24T06:48:22Z",
+    "planet": {
+      "PlanetId": "2d30dc5e29b3612cc6a544565d3466ed",
+      "NaturalId": "AM-783b",
+      "HasChamberOfCommerce": true,
+      "Timestamp": "2026-12-23T21:52:59.10032Z",
+      "CurrentCOGCProgram": null,
+      "CurrentCOGCProgramEndTime": "0001-01-01T00:00:00",
+      "COGCPrograms": [
+        {
+          "Type": "ADVERTISING_CONSTRUCTION",
+          "StartTime": "2026-12-18T22:08:37.842Z",
+          "EndTime": "2026-12-25T22:08:37.842Z"
+        },
+        {
+          "Type": "ADVERTISING_CONSTRUCTION",
+          "StartTime": "2026-12-25T22:08:37.842Z",
+          "EndTime": "2027-01-01T22:08:37.842Z"
+        }
+      ],
+      "COGCUpkeeps": [
+        {
+          "Ticker": "MCG",
+          "Amount": 40,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-27T11:50:08.743Z"
+        },
+        {
+          "Ticker": "DW",
+          "Amount": 30,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-27T11:50:08.743Z"
+        },
+        {
+          "Ticker": "RAT",
+          "Amount": 20,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-27T11:50:08.743Z"
+        },
+        {
+          "Ticker": "PE",
+          "Amount": 40,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-27T11:50:08.743Z"
+        }
+      ]
+    }
+  },
+  {
+    "sampledAt": "2026-12-24T06:48:22Z",
+    "planet": {
+      "PlanetId": "381642dda82208f46241a39626755030",
+      "NaturalId": "JS-572c",
+      "HasChamberOfCommerce": true,
+      "Timestamp": "2026-12-24T06:25:26.940024Z",
+      "CurrentCOGCProgram": null,
+      "CurrentCOGCProgramEndTime": "0001-01-01T00:00:00",
+      "COGCPrograms": [
+        {
+          "Type": "ADVERTISING_RESOURCE_EXTRACTION",
+          "StartTime": "2026-12-18T00:14:52.586Z",
+          "EndTime": "2026-12-25T00:14:52.586Z"
+        },
+        {
+          "Type": "ADVERTISING_RESOURCE_EXTRACTION",
+          "StartTime": "2026-12-25T00:14:52.586Z",
+          "EndTime": "2027-01-01T00:14:52.586Z"
+        }
+      ],
+      "COGCUpkeeps": [
+        {
+          "Ticker": "MCG",
+          "Amount": 40,
+          "CurrentAmount": 40,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        },
+        {
+          "Ticker": "DW",
+          "Amount": 30,
+          "CurrentAmount": 30,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        },
+        {
+          "Ticker": "RAT",
+          "Amount": 20,
+          "CurrentAmount": 20,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        },
+        {
+          "Ticker": "PE",
+          "Amount": 40,
+          "CurrentAmount": 40,
+          "DueDate": "2026-12-25T15:09:19.605Z"
+        }
+      ]
+    }
+  },
+  {
+    "sampledAt": "2026-12-24T06:48:22Z",
+    "planet": {
+      "PlanetId": "795ac1d6b4382faa97af846631c9a872",
+      "NaturalId": "YW-685b",
+      "HasChamberOfCommerce": true,
+      "Timestamp": "2026-12-23T14:06:14.457113Z",
+      "CurrentCOGCProgram": "INACTIVE",
+      "CurrentCOGCProgramEndTime": "0001-01-01T00:00:00",
+      "COGCPrograms": [
+        {
+          "Type": "ADVERTISING_RESOURCE_EXTRACTION",
+          "StartTime": "2026-12-21T16:39:19.218Z",
+          "EndTime": "2026-12-28T16:39:19.218Z"
+        },
+        {
+          "Type": "ADVERTISING_RESOURCE_EXTRACTION",
+          "StartTime": "2026-12-28T16:39:19.218Z",
+          "EndTime": "2027-01-04T16:39:19.218Z"
+        }
+      ],
+      "COGCUpkeeps": [
+        {
+          "Ticker": "MCG",
+          "Amount": 20,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-18T17:42:38.783Z"
+        },
+        {
+          "Ticker": "PE",
+          "Amount": 20,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-18T17:42:38.783Z"
+        },
+        {
+          "Ticker": "DW",
+          "Amount": 15,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-18T17:42:38.783Z"
+        },
+        {
+          "Ticker": "RAT",
+          "Amount": 10,
+          "CurrentAmount": 0,
+          "DueDate": "2026-12-18T17:42:38.783Z"
+        }
+      ]
+    }
+  }
+]

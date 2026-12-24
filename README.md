@@ -5,6 +5,13 @@ This [Grand Duchy of Arclight](https://gdarc.space/) fork of
 adds a political layer to the Prosperous Universe game map. The original map
 is copyright © 2024 Taiyi-94 and distributed under the [MIT License](LICENSE).
 
+## Chamber programs and upkeep (08F)
+
+Choose **COGC programs** or **COGC upkeep** under Chamber map. Use **Filter**
+to apply the selected program to search, then combine it with upkeep conditions
+and other planet filters. Expand **Upkeep** on a planet for quantities and UTC
+evidence. See [08F behavior, compatibility checks and rollout](docs/atlas-08f/).
+
 ## Optional automatic snapshots (08E)
 
 The web image starts with packaged data. **Data status** shows retrieval
@@ -194,18 +201,16 @@ The [review record](docs/atlas-08b/provenance.json) identifies the frozen live
 inspection and four output hashes. Bundled files remain the fallback.
 The comparison still reports historical second-newest disagreements for audit.
 No reader uses that rule. The shared resolver evaluates half-open UTC intervals
-at the current time. A unique named interval needs a matching reported type
-and end to qualify by default. **Include schedule-only programs** (08E)
-also accepts a named window with a chamber, no reported type and no real
-end. A dashed overlay and the planet disclosure mark unconfirmed operation.
-Partial reports, conflicts, future and expired windows remain excluded. No Program needs an active null/inactive
-interval with corroborating current evidence. All Programs tests chamber
-presence. The inspector explains exclusions. The clock advances locally at
-boundaries and on resume.
+at the current time. A unique named period is searchable by default. Missing
+summaries can coexist with a selected program. Inactivity, conflicts and
+unresolved short overdue bills exclude a named match. No Program selects an
+eligible empty interval. All Programs tests chamber presence. The shared
+clock re-evaluates deadlines, selections and retained reports on resume
+and at their boundaries.
 
 Names resolve by natural code, current name, then Aliases. Political designations
 are separate. NameObservedAt dates changed names, FacilitiesObservedAt dates
-verified facility flags and COGCObservedAt dates current fields and history.
+verified facility flags and COGCObservedAt records the general planet timestamp.
 The legacy Timestamp and COGCProgramStatus remain historical. Resource
 concentrations, environment at legacy precision, requirements in original order,
 connections, sectors and stellar measurements are preserved. Removed legacy
@@ -360,7 +365,7 @@ COGC Type, StartTime and EndTime map to ProgramType, StartEpochMs and EndEpochMs
 Keep the reported current field, complete intervals and active intervals
 (start inclusive, end exclusive) separate. The minimum-date sentinel means no
 stated end. The 08A report compares the historical second-newest rule on both
-histories for diagnostics. See 08E for the current resolver.
+histories for diagnostics. See [08F](docs/atlas-08f/) for the current resolver.
 
 Workforce follows `public/update_population.py`. For each tier, floor the
 nonnegative previous population times the unemployment rate, then add the

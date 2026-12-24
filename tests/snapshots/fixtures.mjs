@@ -32,6 +32,9 @@ export function daily(base,key,time) {
     const join = {PlanetId:p.PlanetId,SystemId:p.SystemId,NaturalId:p.PlanetNaturalId,Name:p.PlanetName};
     if (key === 'population') return {...join,PopulationReports:reports(p,base.population[p.PlanetNaturalId])};
     return {...join, ...pick(p,flags), Timestamp:new Date(time).toISOString(),Resources:p.Resources,
+      COGCUpkeeps:p.HasChamberOfCommerce ? ['DW','MCG','PE','RAT'].map(Ticker => ({
+        Ticker, Amount:30, CurrentAmount:10, DueDate:new Date(time+86400000).toISOString()
+      })) : [],
       CurrentCOGCProgram:p.CurrentCOGCProgram,CurrentCOGCProgramEndTime:p.CurrentCOGCProgramEndTime,
       COGCPrograms:p.COGCPrograms.map(i => ({Type:i.ProgramType,
         StartTime:new Date(i.StartEpochMs).toISOString(), EndTime:new Date(i.EndEpochMs).toISOString()}))};
