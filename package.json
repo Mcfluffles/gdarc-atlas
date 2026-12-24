@@ -17,6 +17,7 @@
   },
   "scripts": {
     "atlas:test": "node --test tests/atlas-data/*.test.mjs",
+    "atlas:prepare": "node scripts/atlas-data/prepare.mjs",
     "atlas:inspect": "node --use-env-proxy --use-system-ca scripts/atlas-data/inspect.mjs",
     "start": "react-scripts start",
     "build": "react-scripts build",

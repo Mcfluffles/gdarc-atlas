@@ -1,3 +1,4 @@
+import { matchesCogc, resolveCogc, cogcLabel, escapeText } from './snapshot';
 import { determinePlanetTier, planetCode } from './searchFilters';
 import * as d3 from 'd3';
 import React from 'react';
@@ -7,41 +8,6 @@ import { colors } from '../config/config';
 import { calculate3DDistance } from './distanceUtils';
 import { MAP_MODES, GATEWAY_STRATEGIES } from '../contexts/MapModeContext';
 import { phaseMultiplier } from '../constants/phaseMultiplier';
-
-let universeData = null;
-let planetData = null;
-
-// Function to fetch and process the universe and planet data
-const fetchData = async () => {
-  try {
-
-    // if we aren't running at the root of the webserver, we need to look at the appropriate place for these.
-    const [universeResponse, planetResponse] = await Promise.all([
-      fetch(`${process.env.PUBLIC_URL}/prun_universe_data.json`),
-      fetch(`${process.env.PUBLIC_URL}/planet_data.json`)
-    ]);
-    const universeJson = await universeResponse.json();
-    const planetJson = await planetResponse.json();
-
-    universeData = Object.fromEntries(universeJson.map(system => [system.SystemId, system]));
-
-    // Group planets by SystemId
-    planetData = planetJson.reduce((acc, planet) => {
-      if (!acc[planet.SystemId]) {
-        acc[planet.SystemId] = [];
-      }
-      acc[planet.SystemId].push(planet);
-      return acc;
-    }, {});
-
-    console.log('Universe and planet data loaded');
-  } catch (error) {
-    console.error('Error loading data:', error);
-  }
-};
-
-// Call this function when the application initializes
-fetchData();
 
 // Function to create facility indicator
 const createFacilityIndicator = (hasFeature, IconComponent) => {
@@ -56,12 +22,6 @@ const createFacilityIndicator = (hasFeature, IconComponent) => {
   return ReactDOMServer.renderToString(iconElement);
 };
 
-// Function to convert COGC program type to readable format
-const formatCOGCProgram = (programType) => {
-  if (!programType) return 'No active Program';
-  return programType.split('_').map(word => word.charAt(0) + word.slice(1).toLowerCase()).join(' ');
-};
-
 // Function to create PlanetTier indicator
 const createPlanetTierIndicator = (starCount) => {
   const total = 3;
@@ -73,7 +33,7 @@ const createPlanetTierIndicator = (starCount) => {
 };
 
 // Function to create and show the info panel
-const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter = 'ALL') => {
+const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter, now, universeData, planetData) => {
   const isPlanetInSearchResults = (planetId) => {
     return searchResults.some(result => result.systemId === systemId && planetCode(result) === planetId);
   };
@@ -121,7 +81,7 @@ const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold
 
 
   const systemId = rect.attr('id').replace('#', '');
-  const system = universeData ? universeData[systemId] : null;
+  const system = universeData?.[systemId]?.[0];
   const planets = planetData ? planetData[systemId] : null;
 
   if (!system || !planets) {
@@ -135,11 +95,11 @@ const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold
     .style('top', `${y}px`)
     .style('display', 'block');
 
-  let content = `<h3>${system.Name} (${system.NaturalId})</h3>`;
+  let content = `<h3>${escapeText(system.Name)} (${escapeText(system.NaturalId)})</h3>`;
   content += `<ul class="planet-list">`;
 
   // Sort planets alphabetically by PlanetNaturalId
-  const sortedPlanets = planets.sort((a, b) => a.PlanetNaturalId.localeCompare(b.PlanetNaturalId));
+  const sortedPlanets = [...planets].sort((a, b) => a.PlanetNaturalId.localeCompare(b.PlanetNaturalId));
 
   sortedPlanets.forEach(planet => {
     let planetTier = determinePlanetTier(planet.BuildRequirements);
@@ -149,7 +109,7 @@ const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold
     content += `<li class="${isHighlighted ? 'highlighted-planet' : ''}">
       <div class="planet-info">
         <div class="planet-name-tier">
-          <span class="planet-name">${planet.PlanetName} (${planet.PlanetNaturalId})</span>
+          <span class="planet-name">${escapeText(planet.PlanetName)} (${escapeText(planet.PlanetNaturalId)})</span>
           ${createPlanetTierIndicator(planetTier)}
         </div>
         <div class="facility-indicators">
@@ -161,17 +121,8 @@ const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold
         </div>
       </div>`;
     if (planet.HasChamberOfCommerce) {
-      let programType = null;
-      if (planet.COGCPrograms.length > 0) {
-        const programs = planet.COGCPrograms;
-        const sortedPrograms = programs.sort((a, b) => b.StartEpochMs - a.StartEpochMs);
-        const currentProgram = sortedPrograms[1] || sortedPrograms[0] || null;
-        programType = currentProgram ? currentProgram.ProgramType : null;
-      }
-      const formattedProgram = formatCOGCProgram(programType);
-      
-      // Check if this program matches the selection
-      const isCogcMatch = selectedCogcProgram && programType === selectedCogcProgram;
+      const formattedProgram = escapeText(cogcLabel(resolveCogc(planet, now)));
+      const isCogcMatch = matchesCogc(planet, selectedCogcProgram, now);
       const style = isCogcMatch ? 'color: #f7a600; font-weight: bold;' : '';
       
       content += `<div class="cogc-program" style="${style}">CoGC: ${formattedProgram}</div>`;
@@ -185,7 +136,7 @@ const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold
         if (materialInfo && planetResource) {
           content += `
             <div class="resource-item" style="display: flex; align-items: center; margin-bottom: 5px;">
-              <span class="resource-name" style="margin-right: 5px;">${materialInfo.Ticker}</span>
+              <span class="resource-name" style="margin-right: 5px;">${escapeText(materialInfo.Ticker)}</span>
               ${createConcentrationBar(
                 planetResource.Factor,
                 planetResource.MaterialId,
@@ -248,7 +199,8 @@ export const drawGatewayHover = (g, systemId, gatewayData, universeData) => {
     }
 };
 
-export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold, selectedCogcProgram, activeMode, gatewayData, universeData, resourceTypeFilter = 'ALL') => {
+export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold, selectedCogcProgram, activeMode, gatewayData, universeData, resourceTypeFilter, now, planetData) => {
+  let hoverTimer;
   const duration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
   g.selectAll('rect').each(function() {
     const rect = d3.select(this);
@@ -257,7 +209,7 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
     const systemId = rawId.replace('#', '');
     const originalSize = { width: +rect.attr('width'), height: +rect.attr('height') };
     const originalPos = { x: +rect.attr('x'), y: +rect.attr('y') };
-    let hoverTimer;
+
     let overlayOriginalSize, overlayOriginalPos;
 
     rect.on('mouseover.system', function(event) {
@@ -330,9 +282,10 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
           }
 
       } else {
+          clearTimeout(hoverTimer);
           hoverTimer = setTimeout(() => {
             const [x, y] = d3.pointer(event, document.body); 
-            showInfoPanel(rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter);
+            showInfoPanel(rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter, now, universeData, planetData);
           }, 400);
       }
 
@@ -364,4 +317,8 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
       hideInfoPanel();
     });
   });
+  return () => {
+    clearTimeout(hoverTimer);
+    hideInfoPanel();
+  };
 };

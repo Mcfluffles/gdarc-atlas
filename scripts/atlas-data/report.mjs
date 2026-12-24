@@ -60,7 +60,7 @@ function precisionOnly(key, a, b) {
   return measurements.has(key) && Number.isFinite(Math.fround(a)) && Math.fround(a) === Math.fround(b);
 }
 
-function diff(layer, before, after, slice) {
+export function diff(layer, before, after, slice) {
   const rounding = {}, precisionOnlyIds = [], newlyObservedCapacity = [];
   const added = [], removed = [], changed = [], timestampOnly = [], fields = {};
   for (const [id, row] of after) {

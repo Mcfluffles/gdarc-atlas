@@ -110,7 +110,7 @@ export function gateway(row, legacy = false) {
 }
 
 export function requirements(values, where, materials) {
-  const items = index(values, 'MaterialId', where + '.BuildRequirements');
+  const items = index(values, 'MaterialId', where + '.BuildRequirements', true);
   return [...items.values()].map(row => {
     const required = fields(row, where, { MaterialId: string, MaterialTicker: string, MaterialAmount: positive });
     check(materials.get(row.MaterialId)?.Ticker === row.MaterialTicker, where + ': unknown build material ' + row.MaterialId);

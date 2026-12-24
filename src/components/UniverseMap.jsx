@@ -1,3 +1,4 @@
+import { matchesCogc } from '../utils/snapshot';
 import React, { useEffect, useContext, useRef, useCallback, useState } from 'react';
 import Sidebar from './Sidebar';
 import Territories, { fit } from './Territories';
@@ -35,7 +36,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   const { overlayProgram } = useCogcOverlay();
   
   // EXCESSIVE COMMENTING: Inject `filters` array to determine if the CoGC logical toggle is actively narrowing the dataset.
-  const { members, setMembers, searchResults, isRelativeThreshold, filters, resourceTypeFilter } = useContext(SearchContext);
+  const { now, members, setMembers, searchResults, isRelativeThreshold, filters, resourceTypeFilter } = useContext(SearchContext);
   
   const { activeMode, gatewayData, setOriginById, addPlannedGateway, resetSelection, hoveredSystemId, getFtlDistance } = useMapMode();
 
@@ -158,7 +159,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
 
   useEffect(() => {
     if (graphRef.current) {
-      addMouseEvents(
+      const clearHover = addMouseEvents(
           graphRef.current.g, 
           searchResults, 
           materials, 
@@ -167,11 +168,12 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
           activeMode,
           gatewayData,
           universeData,
-          resourceTypeFilter
+          resourceTypeFilter, now, planetData
       );
       attachClickEvents(graphRef.current.g);
+      return clearHover;
     }
-  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter]);
+  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter, now, planetData]);
 
   useEffect(() => {
     if (!graphRef.current || !universeData) return;
@@ -230,12 +232,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
       const systemId = d3.select(this).attr('id');
       const planets = planetData[systemId];
 
-      if (planets && planets.some(planet => {
-        if (!planet.COGCPrograms || planet.COGCPrograms.length === 0) return false;
-        const sortedPrograms = planet.COGCPrograms.sort((a, b) => b.StartEpochMs - a.StartEpochMs);
-        const relevantProgram = sortedPrograms[1] || sortedPrograms[0];
-        return relevantProgram && relevantProgram.ProgramType === selectedProgramValue;
-      })) {
+      if (planets?.some(planet => matchesCogc(planet, selectedProgramValue, now))) {
         rect.classed('cogc-overlay', true);
         const x = parseFloat(rect.attr('x'));
         const y = parseFloat(rect.attr('y'));
@@ -262,7 +259,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
         rect.property('cogcOverlayRect', null);
       }
     });
-  }, [overlayProgram, planetData, selectedProgramValue, isCogcFilterActive]); // EXCESSIVE COMMENTING: Bound the exclusivity boolean into the dependency array.
+  }, [overlayProgram, planetData, selectedProgramValue, isCogcFilterActive, now]); // EXCESSIVE COMMENTING: Bound the exclusivity boolean into the dependency array.
 
   useEffect(() => {
     applyCogcOverlay();

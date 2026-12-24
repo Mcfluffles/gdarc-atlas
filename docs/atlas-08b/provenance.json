@@ -1,0 +1,131 @@
+{
+  "asOf": "2026-12-24T05:06:05.272Z",
+  "baseline": {
+    "revision": "ad943c71ba37d0db2c117d59cdcb46dd67f09265",
+    "files": {
+      "public/prun_universe_data.json": "0b725ddb3dbae7363d391bf349b6392c3d1d5139415b75bc37ffde1a46a2f3c3",
+      "public/systemstars.json": "0978d616ae710485db9be43629e6b752f31458d60255f06f3f05ac18179ea40b",
+      "public/planet_data.json": "25b018c9c7c235d5767fe00e7f490cbdcee534e9d46db235966e29d8b07993ce",
+      "public/material_data.json": "d26654202fc29b5e713adc54cbc00ef860f47f267ca4acf8e19dd86f88f0235f",
+      "public/graph_data.json": "63e3c71c8ea85a313e973e99fec7210538401cc522797acbbdd8e0c435059fc4",
+      "public/population_data.json": "bd2ef3055e45fbca93b3c471d0b6f2775384cf7affcaf452a91ff530f909dd76",
+      "public/total_plots_cache.json": "3b4fef0998c2a325198af86055c79c528decc224c7a4fb268a3dd38101bea9a5",
+      "public/plots_data.json": "795e80880299e451d36986bc47dc05e300c5253545fe69d12eb4eb2465a908bb",
+      "public/gateways.json": "dea184b06f867d2a6db0cbaa2ec8565766839461e38ccc89678711e4c51aa955",
+      "src/territories.json": "5503028f015c2dbddde1d0e7db82d56a8bb9c362f622b6809763b7410312cb2f",
+      "src/specialTerritories.json": "9912657bf90c36c6cae49c4de316dd0c9b68427e5f188ff6f98546b1e7817427"
+    },
+    "synthetic": false
+  },
+  "manifestHash": "2d7f2729082a4458b5c1327f5c8d3654f31c078880de668059d2ead1b7487e5d",
+  "comparisonHash": "24ed2b1555f22f34d87aa7f8696f7605f82f73dded45338b7a50f4331878abd9",
+  "svgHash": "b93cb22b6ede632240ff594a553fddc4aee45f8eb455644164b3beafc75f1481",
+  "sources": {
+    "systems": {
+      "url": "https://api.fnar.net/map/systems",
+      "retrieved": "2026-12-24T05:06:09.236Z",
+      "sha256": "39d1010920b403d8672cd1e8a0f2e6b6fcccfded55ad99c8f312f9e30ad23367",
+      "count": 698
+    },
+    "stars": {
+      "url": "https://api.fnar.net/map/stars",
+      "retrieved": "2026-12-24T05:06:09.398Z",
+      "sha256": "e89e7914174f2bd9f197ca7e83f2c87cffeeff3e1b3c5833f333d5c2b8e78c34",
+      "count": 698
+    },
+    "categories": {
+      "url": "https://api.fnar.net/material/categories",
+      "retrieved": "2026-12-24T05:06:09.534Z",
+      "sha256": "7536eb54775e2e226de3e5b3bb6b5f393244537d5d52bdbacad7b496f7cbc37c",
+      "count": 35
+    },
+    "materials": {
+      "url": "https://api.fnar.net/material",
+      "retrieved": "2026-12-24T05:06:09.689Z",
+      "sha256": "177f3cd16cc6a90c4a87c37e952ea002486d45800644ac83797b9ae71958ea85",
+      "count": 370
+    },
+    "planets": {
+      "url": "https://api.fnar.net/planet/all_planets?include_resources=true&include_cogc_programs=true",
+      "retrieved": "2026-12-24T05:06:10.842Z",
+      "sha256": "34cdab7c08482360d85ac4e2f72df2ab71ad2f5d33bc542985f2b0a356d4df55",
+      "count": 4576
+    },
+    "sitecounts": {
+      "url": "https://api.fnar.net/planet/sitecount?include_non_player_sites=true",
+      "retrieved": "2026-12-24T05:06:11.249Z",
+      "sha256": "3cec19dea279406f5585a48d69031ad127f7fd6e89e3fb50a78429286f1b93cc",
+      "count": 4576
+    },
+    "gateways": {
+      "url": "https://api.fnar.net/gateway",
+      "retrieved": "2026-12-24T05:06:11.605Z",
+      "sha256": "6901e4348de54f8a7c4d29ecdac0a2a6b849a7b572850bd1ed6b849099081e90",
+      "count": 55
+    },
+    "population": {
+      "url": "https://api.fnar.net/planet/all_planets?include_population_reports=true",
+      "retrieved": "2026-12-24T05:06:15.198Z",
+      "sha256": "e8f08154789d59e1c1c543b350b4b8e9029237fe7084b1294d034fd65a49c36d",
+      "count": 4576
+    }
+  },
+  "candidates": {
+    "systems.json": "f5e14d8034cd87d7db113dc2042f802bbc4be387e5e5a4efb3418ae8e8113dec",
+    "stars.json": "0bfce9dffdbd833300cd437aaddd8a66b6086c688095f331dcf0a865d982535a",
+    "categories.json": "781ca1befc43fe3f480dbd649116aec045f384d22e3d5122208e4ddc833773f5",
+    "materials.json": "da87f9e7c4bde742db852397efeabd1e8edb8d8ae1cdfc8efed662af62c3f2ac",
+    "planets.json": "1e4e4f97a151ee82e08f8787ac5aa2c804ce6db43128a7609d698f692930f89f",
+    "sites.json": "97e90ba243d04decd052a8d93e5b59f3fff9a5ea20592dea66d695ef77933e6d",
+    "gateways.json": "c11f8328efca6c207f161c0dceec3fcf6a6710a0c1652d795e393e1cd4440a82",
+    "population.json": "bd4e9cc630b5b183b9cd43001302a117b7886f9f87c8575540deec2956e2c19f"
+  },
+  "decisions": {
+    "systems": "Names and aliases only. Mirror names in stars. Keep connections, measurements and geometry.",
+    "planets": "Main feed names, environment at legacy precision, facilities and COGC. Keep resources and verified requirements.",
+    "population": "Latest verified observations only, including dated stale reports.",
+    "sites": "Inclusive counts cannot establish vacancy. Keep plots and cache.",
+    "gateways": "Unlinked installations and link semantics pending 08C. Keep legacy file.",
+    "materials": "No substantive change. Keep bytes."
+  },
+  "outputs": {
+    "prun_universe_data.json": "e4cc9b1eb72c7f178162200d7a73b22c62b48be7e7e972a70c625076bc4f3f22",
+    "systemstars.json": "88c316945942a3a71ab1258c86f912192578bd5a9be2aff56a19366e686b71d2",
+    "planet_data.json": "eb0cf4070de7b9357434190ecfb59bac748a2ab376b419f65a840523cb6df78e",
+    "population_data.json": "5e6e8648718d4ffee9d98e72253a63ac0327383a29772dc002dd4fbd0e0aaf54"
+  },
+  "results": {
+    "tiersVerified": 4576,
+    "workforce": {
+      "Recent": 918,
+      "Unknown": 3539,
+      "Stale": 119
+    },
+    "cogc": {
+      "before": {
+        "expired: Expired": 569,
+        "unknown: Insufficient evidence": 4007
+      },
+      "after": {
+        "uncertain: Type mismatch": 455,
+        "unknown: Insufficient evidence": 3799,
+        "confirmed: Matching current report": 79,
+        "inactive: No active program": 63,
+        "expired: Expired": 172,
+        "uncertain: End mismatch": 8
+      }
+    },
+    "changes": {
+      "COGCPrograms": 776,
+      "HasAdministrationCenter": 256,
+      "HasChamberOfCommerce": 229,
+      "HasLocalMarket": 85,
+      "HasShipyard": 19,
+      "HasWarehouse": 160,
+      "PlanetName": 40
+    },
+    "systems": {
+      "Name": 25
+    }
+  }
+}

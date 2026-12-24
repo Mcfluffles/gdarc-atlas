@@ -1,3 +1,4 @@
+import { matchesCogc, resolveCogc, cogcLabel, freshness } from '../utils/snapshot';
 import React, { useState, useContext, useMemo, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { facilities, hasFacilities, planetCode } from '../utils/searchFilters';
@@ -29,15 +30,23 @@ function PlanetHint({ label, icon, children }) {
   const [position, setPosition] = useState(null);
   const show = event => {
     const rect = event.currentTarget.getBoundingClientRect();
+    const panel = event.currentTarget.closest('#inspector')?.getBoundingClientRect();
+    if (label === 'Workforce' && panel?.left > 284 && window.innerHeight > 224) {
+      setPosition({ right: window.innerWidth - panel.left + 8, top: Math.max(6, Math.min(window.innerHeight - 214, rect.top)) });
+      return;
+    }
+    const below = window.innerHeight - rect.bottom > rect.top;
     setPosition({
+      maxHeight: Math.max(40, (below ? window.innerHeight - rect.bottom : rect.top) - 10),
       right: Math.max(6, Math.min(window.innerWidth - 276, window.innerWidth - rect.right)),
-      ...(rect.bottom < window.innerHeight / 2 ? { top: rect.bottom + 4 } : { bottom: window.innerHeight - rect.top + 4 })
+      ...(below ? { top: rect.bottom + 4 } : { bottom: window.innerHeight - rect.top + 4 })
     });
   };
   return <>
     <button className="planet-condition-icon" aria-label={label} aria-expanded={!!position}
       onPointerEnter={e => { if (e.pointerType === 'mouse') show(e); }}
       onPointerLeave={() => setPosition(null)} onBlur={() => setPosition(null)}
+      onFocus={event => { if (label === 'Workforce') show(event); }}
       onClick={show} onKeyDown={e => {
         if (e.key === 'Escape' && position) {
           e.preventDefault();
@@ -53,31 +62,10 @@ const PlanetTypeIcon = ({ isRocky, cogcProgram }) => {
   const IconComponent = isRocky ? Earth : Cloud;
   const typeText = isRocky ? "Rocky Planet" : "Gas Giant";
 
-  const formatProgram = (prog) => {
-    if (!prog) return '';
-    return prog.split('_').map(word => word.charAt(0) + word.slice(1).toLowerCase()).join(' ');
-  };
-
-  const getAgeString = (timestamp) => {
-    if (!timestamp) return '';
-    const diffMs = Date.now() - timestamp;
-    const days = diffMs / 86400000; 
-    if (days < 0.1) return "Just now";
-    return `${days.toFixed(1)} days ago`;
-  };
-
   return (
     <PlanetHint label={typeText} icon={<IconComponent />}>
           <strong>{typeText}</strong>
-          {cogcProgram && (
-            <div style={{ marginTop: '5px', borderTop: '1px solid #555', paddingTop: '3px' }}>
-              <span style={{ fontSize: '12px', color: '#bacbdf' }}>CoGC Program:</span><br/>
-              <span style={{ color: '#f7a600' }}>{formatProgram(cogcProgram.ProgramType)}</span>
-              <div style={{ fontSize: '12px', color: '#bacbdf', marginTop: '2px', fontStyle: 'italic' }}>
-                Started: {getAgeString(cogcProgram.StartEpochMs)}
-              </div>
-            </div>
-          )}
+          {cogcProgram && <div>{cogcLabel(cogcProgram)}</div>}
     </PlanetHint>
   );
 };
@@ -123,10 +111,12 @@ const PlanetConditionIcon = ({ condition, value, ticker }) => {
   );
 };
 
-const WorkforceIcon = ({ planetId, populationData }) => {
+export const WorkforceIcon = ({ planetId, populationData, now }) => {
   const data = populationData ? populationData[planetId] : null;
 
-  if (!data) return null;
+  if (!data) return <PlanetHint label="Workforce" icon={<Users color="#bacbdf" />}>
+    Workforce unknown · No report
+  </PlanetHint>;
 
   const tiers = ['Pioneer', 'Settler', 'Technician', 'Engineer', 'Scientist'];
   let totalOpenJobs = 0;
@@ -141,68 +131,25 @@ const WorkforceIcon = ({ planetId, populationData }) => {
   });
 
   const totalPop = tiers.reduce((sum, tier) => sum + (data.Workforce[tier]?.Population || 0), 0);
-  if (totalPop <= 10) return null;
+
 
   let iconColor = '#888888'; 
   if (totalOpenJobs > 0) iconColor = '#ff8984';
   else if (totalUnemployed > 0) iconColor = '#66ff66';
 
-  const getAgeString = (timestamp) => {
-    const diffMs = Date.now() - timestamp;
-    const days = diffMs / 86400000;
-    if (days < 0.1) return "Just now";
-    return `${days.toFixed(1)} days ago`;
-  };
-
   return (
     <PlanetHint label="Workforce" icon={<Users color={iconColor} />}>
-          <div style={{ 
-            borderBottom: '1px solid #444', 
-            paddingBottom: '5px', 
-            marginBottom: '5px', 
-            fontSize: '12px',
-            color: '#bacbdf',
-            display: 'flex',
-            justifyContent: 'space-between'
-          }}>
-            <span>Population: {totalPop.toLocaleString()}</span>
-            <span style={{ fontStyle: 'italic' }}>{getAgeString(data.Timestamp)}</span>
-          </div>
-
-          <div style={{ display: 'flex', fontSize: '12px', color: '#bacbdf', marginBottom: '2px' }}>
-            <span style={{ flex: 1 }}>Tier</span>
-            <span style={{ width: '78px', textAlign: 'right' }}>Unemployed</span>
-            <span style={{ width: '68px', textAlign: 'right' }}>Open Jobs</span>
-          </div>
-
-          {tiers.map(tier => {
-            const wf = data.Workforce[tier];
-            if (!wf || (wf.Population === 0 && wf.OpenJobs === 0)) return null;
-            const hasUnemployment = wf.Unemployed > 0;
-            const hasOpenJobs = wf.OpenJobs > 0;
-
-            return (
-              <div key={tier} style={{ display: 'flex', fontSize: '12px', marginBottom: '2px' }}>
-                <span style={{ flex: 1, color: '#ddd' }}>{tier}</span>
-                <span style={{ 
-                  width: '78px',
-                  textAlign: 'right', 
-                  color: hasUnemployment ? '#66ff66' : '#444',
-                  fontWeight: hasUnemployment ? 'bold' : 'normal'
-                }}>
-                  {wf.Unemployed > 0 ? wf.Unemployed : '-'}
-                </span>
-                <span style={{ 
-                  width: '68px',
-                  textAlign: 'right', 
-                  color: hasOpenJobs ? '#ff8984' : '#444',
-                  fontWeight: hasOpenJobs ? 'bold' : 'normal'
-                }}>
-                  {wf.OpenJobs > 0 ? wf.OpenJobs : '-'}
-                </span>
-              </div>
-            );
-          })}
+      <strong>Population: {totalPop.toLocaleString('en-US')}</strong>
+      <div>{new Date(data.Timestamp).toISOString().slice(0, 10)} UTC
+        {freshness(data, now) === 'Stale' && <strong className="stale"> · Stale</strong>}
+      </div>
+      <table className="workforce">
+        <thead><tr><th>Tier</th><th>Unemployed</th><th>Open jobs</th></tr></thead>
+        <tbody>{tiers.map(tier => {
+          const wf = data.Workforce[tier];
+          return wf && <tr key={tier}><td>{tier}</td><td>{wf.Unemployed}</td><td>{wf.OpenJobs}</td></tr>;
+        })}</tbody>
+      </table>
     </PlanetHint>
   );
 };
@@ -220,6 +167,8 @@ const GatewayLegend = () => (
     </div>
 );
 
+const systemLabel = system => system.Name === system.NaturalId ? system.Name : system.Name + ' · ' + system.NaturalId;
+
 const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => {
   const { universeData, planetData, materials, populationData } = useContext(GraphContext);
   const { selectedSystem, selectionRevision, isPathfindingEnabled, highlightSelectedSystem } = useContext(SelectionContext);
@@ -233,7 +182,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
     lastSelection.current = selectionRevision;
     if (selectedSystem && !isPathfindingEnabled) setIsCollapsed(false);
   }, [selectedSystem, selectionRevision, isPathfindingEnabled, setIsCollapsed]);
-  const { searchMaterial, searchResults, isRelativeThreshold, isCompanySearch, filters } = useContext(SearchContext);
+  const { now, searchMaterial, searchResults, isRelativeThreshold, isCompanySearch, filters } = useContext(SearchContext);
   const { activeMode, gatewayData, removePlannedGateway, candidateList, addPlannedGateway, addDualRoute, setHoveredSystemId } = useMapMode();
   const { overlayProgram } = useCogcOverlay();
   
@@ -251,16 +200,9 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
 
   // --- Logic Helpers ---
 
-  const getActiveCogc = (planet) => {
-    if (!planet.COGCPrograms || planet.COGCPrograms.length === 0) return null;
-    const sortedPrograms = [...planet.COGCPrograms].sort((a, b) => b.StartEpochMs - a.StartEpochMs);
-    const relevantProgram = sortedPrograms[1] || sortedPrograms[0];
-    return relevantProgram || null;
-  };
-
   const isCardHighlighted = (planet, match) => {
     if (match && (match.type !== 'material' || filters.facilities.length)) return true;
-    return selectedProgramValue && getActiveCogc(planet)?.ProgramType === selectedProgramValue;
+    return overlayProgram && !filters.cogcProgram?.length && matchesCogc(planet, selectedProgramValue, now);
   };
 
   const isConditionAbnormal = (condition, value) => {
@@ -320,12 +262,12 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
     return (
       <>
         {sortedPlanets && sortedPlanets.map((planet) => {
-          const activeCogc = getActiveCogc(planet);
+          const activeCogc = planet.HasChamberOfCommerce && resolveCogc(planet, now);
           const match = searchResults.find(result =>
             result.systemId === selectedSystem && planetCode(result) === planet.PlanetNaturalId);
           const shouldHighlightCard = isCardHighlighted(planet, match);
           const matchedFacilities = match && filters.facilities.length > 0 && hasFacilities(planet, filters.facilities);
-          const date = planet.Timestamp?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+          const date = (planet.FacilitiesObservedAt || planet.Timestamp)?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
 
           return (
             <div key={planet.PlanetNaturalId} className={`planet-info-sb ${shouldHighlightCard ? 'highlighted' : ''}`}>
@@ -345,9 +287,10 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                   <PlanetConditionIcon condition="pressure" value={planet.Pressure} ticker={getConditionTicker('pressure', planet.Pressure)} />
                 )}
                 {populationData && (
-                  <WorkforceIcon planetId={planet.PlanetNaturalId} populationData={populationData} />
+                  <WorkforceIcon now={now} planetId={planet.PlanetNaturalId} populationData={populationData} />
                 )}
               </h3>
+              {activeCogc && <div className="cogc-detail">COGC · {cogcLabel(activeCogc)}</div>}
               {matchedFacilities && <div className="facility-match">
                 <strong>{filters.facilities.map(field => facilities[field]).join(' · ')}</strong>
                 {date && <div>Snapshot <time dateTime={date}>{date}</time></div>}
@@ -388,7 +331,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
       <div className="gateway-selection-info">
           {gatewayData.strategy === GATEWAY_STRATEGIES.SINGLE && (
               <>
-                  <h4>Origin: {gatewayData.originA ? gatewayData.originA.Name : 'None Selected'}</h4>
+                  <h4>Origin: {gatewayData.originA ? systemLabel(gatewayData.originA) : 'None Selected'}</h4>
                   <div className="results-list">
                       {candidateList.length === 0 ? (
                           <p className="placeholder-text">Select a system on the map to see nearby candidates.</p>
@@ -402,7 +345,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                                 onMouseEnter={() => setHoveredSystemId(cand.system.SystemId)}
                                 onMouseLeave={() => setHoveredSystemId(null)}                 // Signal Leave
                               >
-                                  <span>{cand.system.Name}</span>
+                                  <span>{systemLabel(cand.system)}</span>
                                   <span className="dist">{cand.distance.toFixed(2)} pc</span>
                                   <button className="delete-gw-btn" title="Add to Plan" onClick={() => addPlannedGateway({
                                       id: Date.now().toString(),
@@ -423,8 +366,8 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
           )}
            {gatewayData.strategy === GATEWAY_STRATEGIES.DUAL && (
               <>
-                  <h4>Origin A: {gatewayData.originA ? gatewayData.originA.Name : 'None'}</h4>
-                  <h4>Origin B: {gatewayData.originB ? gatewayData.originB.Name : 'None'}</h4>
+                  <h4>Origin A: {gatewayData.originA ? systemLabel(gatewayData.originA) : 'None'}</h4>
+                  <h4>Origin B: {gatewayData.originB ? systemLabel(gatewayData.originB) : 'None'}</h4>
                   <div className="results-list">
                        {candidateList.length === 0 ? (
                            <p className="placeholder-text">Select two systems to find midpoints.</p>
@@ -440,7 +383,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                                 onMouseLeave={() => setHoveredSystemId(null)}                 // Signal Leave
                                >
                                    <div style={{display:'flex', justifyContent:'space-between'}}>
-                                      <span style={{fontWeight:'bold', color:'var(--gold)'}}>{cand.system.Name}</span>
+                                      <span style={{fontWeight:'bold', color:'var(--gold)'}}>{systemLabel(cand.system)}</span>
                                       <button className="delete-gw-btn" title="Add Dual Route" 
                                           onClick={() => addDualRoute(
                                               gatewayData.originA, 
@@ -479,7 +422,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                     return (
                         <li key={gw.id} className="planned-gateway-item" style={{flexDirection: 'column', alignItems: 'flex-start', gap: '4px'}}>
                             <div style={{display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center'}}>
-                                <span style={{fontWeight: 'bold', color: '#f7a600'}}>{gw.source} ↔ {gw.target}</span>
+                                <span style={{fontWeight: 'bold', color: '#f7a600'}}>{universeData[gw.sourceId] ? systemLabel(universeData[gw.sourceId][0]) : gw.source} ↔ {universeData[gw.targetId] ? systemLabel(universeData[gw.targetId][0]) : gw.target}</span>
                                 <button aria-label="Remove planned gateway" className="delete-gw-btn" onClick={() => removePlannedGateway(gw.id)}>
                                     <X size={14} />
                                 </button>

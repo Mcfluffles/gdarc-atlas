@@ -1,3 +1,4 @@
+import { escapeText } from '../utils/snapshot';
 import { useEffect } from 'react';
 import * as d3 from 'd3';
 import { useMapMode } from '../contexts/MapModeContext';
@@ -76,12 +77,12 @@ const GatewayLayer = ({ mapRef, mapRenderKey }) => {
                             const maxJumps = l.JumpsPerDay || 0;
                             html += `
                             <div class="gateway-col">
-                                <div class="gw-title">${l.Name}</div>
+                                <div class="gw-title">${escapeText(l.Name)}</div>
                                 <div class="gw-stat" style="color:${isOps ? '#66ff66' : '#ff6666'}">
-                                    ${l.OperationalState.replace(/_/g, ' ')}
+                                    ${escapeText(l.OperationalState.replace(/_/g, ' '))}
                                 </div>
                                 <div class="gw-info">Volume: T${l.MaxShipVolume || 1}</div>
-                                <div class="gw-info">Cost: ${l.UsageAmount || 0} ${l.UsageCurrency || ''}</div>
+                                <div class="gw-info">Cost: ${l.UsageAmount || 0} ${escapeText(l.UsageCurrency || '')}</div>
                                 <div class="gw-info">Jumps (24h): ${currentJumps} / ${maxJumps}</div>
                             </div>`;
                         });

@@ -1,0 +1,81 @@
+export const normalizeName = s => (s || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+export function formerNames(row, code, name, previous) {
+  const names = new Map();
+  for (const value of [...(row.Aliases || []), previous]) {
+    const key = normalizeName(value);
+    if (key && key !== normalizeName(code) && key !== normalizeName(name) && !names.has(key)) names.set(key, value);
+  }
+  return [...names.values()];
+}
+
+export function nameRank(code, name, aliases, query) {
+  const keys = [normalizeName(code), normalizeName(name), ...(aliases || []).map(normalizeName)];
+  const exact = keys.indexOf(query);
+  if (exact >= 0) return Math.min(2, exact);
+  if (keys[0].startsWith(query)) return 3;
+  if (keys[1].startsWith(query)) return 4;
+  return keys.some(key => key.includes(query)) ? 5 : Infinity;
+}
+
+export const escapeText = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const staleAfter = 30 * 86400000;
+export const freshness = (row, now) => !row ? 'Unknown' : now - row.Timestamp > staleAfter ? 'Stale' : 'Recent';
+
+function reportedEnd(value) {
+  if (value == null || /^0001-01-01T00:00:00(\.0+)?Z?$/.test(value)) return null;
+  if (!/(Z|[+-]\d\d:\d\d)$/.test(value)) return NaN;
+  return Date.parse(value);
+}
+
+// The current fields are snapshot evidence, not a clock. Re-evaluate at every boundary.
+export function resolveCogc(planet, now) {
+  const active = new Map();
+  let next, past;
+  for (const row of planet.COGCPrograms || []) {
+    const { StartEpochMs: start, EndEpochMs: end, ProgramType: type } = row;
+    if (end <= now) {
+      if (!past || past.EndEpochMs < end) past = row;
+    } else if (start > now) {
+      if (!next || next.StartEpochMs > start) next = row;
+    } else if (start <= now && now < end) active.set(JSON.stringify([type, start, end]), row);
+  }
+  const current = planet.CurrentCOGCProgram;
+  const end = reportedEnd(planet.CurrentCOGCProgramEndTime);
+  const interval = active.values().next().value;
+  const result = (status, reason, evidence = interval) => ({ status, reason, evidence, next, past });
+  if (active.size > 1) return result('uncertain', 'Overlapping intervals', null);
+  if (Number.isNaN(end)) return result('uncertain', 'Invalid reported end');
+  if (interval) {
+    if (end !== null && end !== interval.EndEpochMs) return result('uncertain', 'End mismatch');
+    if (interval.ProgramType === null || interval.ProgramType === 'INACTIVE') {
+      if (current === 'INACTIVE' || current === null) return result('inactive', 'No active program');
+      return current === undefined ? result('unknown', 'Missing current report') : result('uncertain', 'Type mismatch');
+    }
+    if (current === undefined) return result('unverified', 'Missing current report');
+    if (current !== interval.ProgramType) return result('uncertain', 'Type mismatch');
+    if (end === null) return result('unverified', 'Missing reported end');
+    if (planet.HasChamberOfCommerce === false) return result('uncertain', 'No chamber reported');
+    return result('confirmed', 'Matching current report');
+  }
+  if (end > now) return result('uncertain', 'No matching interval');
+  if (next) return result('scheduled', 'Scheduled · unconfirmed', next);
+  if (past || (end !== null && end <= now)) return result('expired', 'Expired', past);
+  return result('unknown', 'Insufficient evidence');
+}
+
+export function matchesCogc(planet, program, now) {
+  if (!planet.HasChamberOfCommerce) return false;
+  if (program === 'ALL') return true;
+  const r = resolveCogc(planet, now);
+  return program === null ? r.status === 'inactive' : r.status === 'confirmed' && r.evidence.ProgramType === program;
+}
+
+export function cogcLabel({ status, reason, evidence }) {
+  const date = ms => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+  const label = ['inactive', 'scheduled', 'expired'].includes(status) ? reason :
+    status[0].toUpperCase() + status.slice(1) + (status === 'confirmed' ? '' : ' · ' + reason);
+  if (!evidence) return label;
+  const type = (evidence.ProgramType || '').replace(/^ADVERTISING_/, '').replace(/_/g, ' ').toLowerCase();
+  return [label, type, date(evidence.StartEpochMs) + ' – ' + date(evidence.EndEpochMs) + ' UTC'].filter(Boolean).join(' · ');
+}
