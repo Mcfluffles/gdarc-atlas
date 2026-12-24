@@ -1,0 +1,121 @@
+/* Local copy from Mcfluffles/gdarc style.css at 068ed63a41856fbe6864f26a5adf439013ea8210. */
+@font-face {
+  font-family: Cormorant;
+  src: url(assets/CormorantGaramond400.woff);
+  font-display: swap;
+}
+@font-face {
+  font-family: Cormorant;
+  src: url(assets/CormorantGaramond700.woff);
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: DM;
+  src: url(assets/DMSans400.woff);
+  font-display: swap;
+}
+
+/* GDDS v1 — begin portable foundations */
+.gd {
+  --gd-midnight: #080f1d;
+  --gd-deep: #132b49;
+  --gd-surface: #fffbf2;
+  --gd-ink: #101e33;
+  --gd-accent: #ecca84;
+  --gd-bronze: #84591e;
+  --gd-rule: #d9ceb5;
+  --gd-line: 1px solid var(--gd-rule);
+  --gd-focus: var(--gd-deep);
+  --gd-display: Cormorant, Georgia, serif;
+  --gd-body: DM, Arial, sans-serif;
+  --gd-title: clamp(2.2rem, 3.5vw, 3.5rem);
+  --gd-space: clamp(1rem, 1.8vw, 1.65rem);
+  --gd-width: 80rem;
+  background: var(--gd-surface);
+  color: var(--gd-ink);
+  font: 1rem/1.6 var(--gd-body);
+  overflow-wrap: anywhere;
+}
+.gd .gd-dark {
+  --gd-focus: var(--gd-accent);
+  color: var(--gd-surface);
+  background-color: var(--gd-midnight);
+  color-scheme: dark;
+}
+.gd :focus-visible { outline: 2px solid var(--gd-focus); outline-offset: 4px }
+.gd-masthead { border-bottom: 1px solid #ecca8466 }
+.gd-bar, .gd-brand, .gd-nav, .gd-action { display: flex; align-items: center }
+.gd-bar { min-height: 5rem }
+.gd-brand { gap: .8rem; font: 700 1.6rem/1.1 var(--gd-display); margin-right: auto }
+.gd-nav { gap: clamp(1rem, 2vw, 2.1rem); align-self: stretch }
+.gd-nav a { display: grid; align-items: center; font-size: .97rem; position: relative }
+.gd-nav a[aria-current], .gd-dark :is(a, button):hover { color: var(--gd-accent) }
+.gd-nav a[aria-current]::after {
+  content: "";
+  height: 2px;
+  position: absolute;
+  inset: auto 0 0;
+  background: currentColor;
+}
+.gd-title { font: 700 var(--gd-title)/1.08 var(--gd-display); text-wrap: balance }
+.gd-label { font-size: .8rem; letter-spacing: .17em; text-transform: uppercase; color: var(--gd-bronze); font-weight: 700 }
+.gd-action { width: fit-content; gap: .6rem; color: var(--gd-bronze); min-height: 2.75rem; font-weight: 700 }
+.gd-action:hover { text-decoration: underline; text-underline-offset: .25em }
+.gd-dark :is(.gd-label, .gd-action) { color: var(--gd-accent) }
+.gd .gd-tile {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+  gap: .75rem;
+  padding: var(--gd-space) .75rem;
+  border: 1px solid #ecca8499;
+  background: linear-gradient(145deg, var(--gd-deep), #0e2038);
+  color: var(--gd-surface);
+  transition: border-color .18s;
+}
+.gd-tile svg { width: 3rem; fill: none; stroke: var(--gd-accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round }
+.gd-tile h2 { font: 700 clamp(1.375rem, 1.75vw, 1.7rem)/1.1 var(--gd-display); text-wrap: balance }
+.gd-tile span {
+  font-size: .875rem;
+  color: var(--gd-accent);
+  text-wrap: balance;
+}
+.gd-tile span::after {
+  content: "";
+  display: inline-block;
+  margin-left: .4rem;
+  width: 1.05rem;
+  height: .7rem;
+  background: currentColor;
+  clip-path: polygon(0 45%, 87% 45%, 62% 6%, 69% 0, 100% 50%, 69% 100%, 62% 94%, 87% 55%, 0 55%);
+  transition: transform .18s;
+}
+.gd .gd-tile:is(:hover,:focus-visible) { border-color: var(--gd-accent); background: #193558; color: var(--gd-surface) }
+.gd-tile:is(:hover,:focus-visible) span::after { transform: translateX(.2rem) }
+.gd-reading { padding: 0; margin: var(--gd-space) 0 0; list-style: none }
+.gd-reading li { border-top: var(--gd-line) }
+.gd-reading a {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: .5rem var(--gd-space);
+  padding-block: var(--gd-space);
+}
+.gd-reading time { color: var(--gd-bronze); font-size: .95rem }
+.gd-reading h3 { font: 700 clamp(1.45rem, 2vw, 1.9rem)/1.15 var(--gd-display) }
+.gd-reading p { grid-column: 2; max-width: 78ch; color: #35455c }
+.gd-reading a:is(:hover,:focus-visible) h3 { text-decoration: underline 1px var(--gd-bronze); text-underline-offset: .15em }
+.gd-footer { border-top: 1px solid var(--gd-accent); padding-block: 2rem }
+.gd-footer small { display: block; color: #ccd5e1; font: .875rem/1.5 var(--gd-body); margin-top: .25rem }
+@media (max-width: 680px) {
+  .gd-reading a { grid-template-columns: minmax(0, 1fr) }
+  .gd-reading p { grid-column: 1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd .gd-tile, .gd-tile span::after { transition: none }
+}
+/* GDDS v1 — end portable foundations */
+

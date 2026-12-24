@@ -4,7 +4,7 @@ import { zoomTransform } from 'd3';
 const path = points => 'M' + points.join('L');
 const closed = points => path(points) + 'Z';
 
-export default function PoliticalMap({ mapRef, geometry, shading, borders }) {
+export default function PoliticalMap({ mapRef, geometry, shading, borders, onDetail }) {
   useLayoutEffect(() => {
     if (!geometry || (!shading && !borders)) return;
     const { g, svg, zoom } = mapRef.current;
@@ -35,7 +35,13 @@ export default function PoliticalMap({ mapRef, geometry, shading, borders }) {
       const fine = draw('sector', sector.map(path).join(''));
       draw('ducal', ducal.map(path).join(''));
       draw('frontier', perimeter);
-      const detail = k => fine.attr('display', k > 1.4 ? null : 'none');
+      let shown;
+      const detail = k => {
+        if (shown === (k > 1.4)) return;
+        shown = k > 1.4;
+        fine.attr('display', shown ? null : 'none');
+        onDetail?.(shown);
+      };
       detail(zoomTransform(svg.node()).k);
       zoom.on('zoom.borders', event => detail(event.transform.k));
     }
@@ -45,7 +51,7 @@ export default function PoliticalMap({ mapRef, geometry, shading, borders }) {
       layer.remove();
       originals.classed('atlas-replaced', false);
     };
-  }, [mapRef, geometry, shading, borders]);
+  }, [mapRef, geometry, shading, borders, onDetail]);
 
   return null;
 }

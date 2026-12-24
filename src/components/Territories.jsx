@@ -41,6 +41,8 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
   const [showClaim, setShowClaim] = useState(false);
   const [showSpecial, setShowSpecial] = useState(true);
   const [result, setResult] = useState(null);
+  const [detail, setDetail] = useState(false);
+  const [captions, setCaptions] = useState(false);
   const cameraUsed = useRef(false);
   const visible = standard && enabled;
 
@@ -82,6 +84,8 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
     return () => { layer.remove(); };
   }, [mapRef, result, visible]);
 
+  const state = (on, shown = true, hidden = 'Hidden in this view') => !enabled ? 'Disabled' : !on ? 'Off'
+    : !result?.borders ? 'Unavailable' : !shown ? hidden : 'On';
   const entries = result ? Array.from(result.special.entries.values()) : [];
   return (
     <div className="atlas-bar">
@@ -89,24 +93,26 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
         <SpecialMap showBase={showSpecial} showClaim={showClaim && !!entry.claim} key={entry.record.id} mapRef={mapRef} entry={entry}
           frontier={result.borders?.frontier} borders={borders} shading={shading} />
       ))}
-      {visible && <PoliticalMap mapRef={mapRef} geometry={result?.borders} borders={borders} shading={shading} />}
-      {visible && labels && result?.borders && <AtlasLabels mapRef={mapRef} result={result} shield={shield} showSpecial={showSpecial} />}
-      <button disabled={!result?.members.size} onClick={() => {
-        onCamera();
-        fit(mapRef.current, result);
-      }}>Fit Arclight</button>
-      <button disabled={!mapRenderKey} onClick={() => {
-        onCamera();
-        cameraUsed.current = true;
-        const { svg, zoom } = mapRef.current;
-        svg.call(zoom.transform, zoomIdentity);
-      }}>Full universe</button>
+      {visible && <PoliticalMap onDetail={setDetail} mapRef={mapRef} geometry={result?.borders} borders={borders} shading={shading} />}
+      {visible && labels && result?.borders && <AtlasLabels onVisibility={setCaptions} mapRef={mapRef} result={result} shield={shield} showSpecial={showSpecial} />}
+      <div className="camera-presets">
+        <button disabled={!result?.members.size} onClick={() => {
+          onCamera();
+          fit(mapRef.current, result);
+        }}>Fit Arclight</button>
+        <button disabled={!mapRenderKey} onClick={() => {
+          onCamera();
+          cameraUsed.current = true;
+          const { svg, zoom } = mapRef.current;
+          svg.call(zoom.transform, zoomIdentity);
+        }}>Full universe</button>
+      </div>
       {standard && <>
         <label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Arclight territories</label>
-        <details open={window.innerWidth >= 1100}>
+        <details className="map-legend">
           <summary>Legend</summary>
           <div className="atlas-key">
-            <div className="layer-options">
+            <fieldset className="layer-options" disabled={!enabled}><legend className="line-description">Political layers</legend>
               <label><input type="checkbox" checked={borders} onChange={e => setBorders(e.target.checked)} /> Borders</label>
               <label><input type="checkbox" checked={shading} onChange={e => setShading(e.target.checked)} /> Shading</label>
               <label><input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} /> Labels</label>
@@ -119,11 +125,16 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
                 </svg>
                 {claimLabel}
               </label>}
-            </div>
+            </fieldset>
             <div className="line-key">
-              <span>Frontier<b className="line-description">, thick gold line</b></span>
-              <span>Duchy<b className="line-description">, thin solid line</b></span>
-              <span>Sector<b className="line-description">, fine dashed line at regional zoom</b></span>
+              <span>Frontier · {state(borders)}</span>
+              <span>Duchy · {state(borders)}</span>
+              <span>Sector · {state(borders, detail, 'Hidden at this zoom')}</span>
+              <span className="shade-key">
+                {Object.values(duchies).map(({ name, color }) => (
+                  <i key={name} style={{ backgroundColor: color }} />
+                ))} Shading · {state(shading)}</span>
+              <span>Labels · {state(labels, captions)}</span>
               {legend.map(record => {
                 const type = record.classification;
                 const symbol = symbols[type];
@@ -131,14 +142,18 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
                   <svg width="32" height="12" aria-hidden="true">
                     <path d="M0 6H32" stroke={symbol.color} strokeWidth="2" strokeDasharray={symbol.dash} />
                   </svg>
-                  {record.status}<b className="line-description">, {symbol.description}</b>
+                  {record.status} · {state(showSpecial, borders || shading, 'Borders and shading off')}<b className="line-description">, {symbol.description}</b>
                 </span>;
               })}
+              {claimLabel && <span className="claim-key">Claim · {state(showClaim, borders || shading, 'Borders and shading off')}
+                {enabled && showClaim && (borders || shading) &&
+                  ' · ' + [borders && 'dashes', shading && 'hatch'].filter(Boolean).join(' + ')}
+              </span>}
             </div>
             <div className="duchies">
               {Object.values(duchies).map(duchy => (
                 <span key={duchy.name}>
-                  <i style={{ borderColor: duchy.color }} />
+                  <i style={{ borderColor: duchy.color, color: duchy.color }} />
                   {duchy.name} <b>{result ? Array.from(result.members.values()).filter(m => m.duchy === duchy).length : '…'}</b>
                 </span>
               ))}

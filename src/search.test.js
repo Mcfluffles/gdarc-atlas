@@ -8,6 +8,7 @@ import { CogcOverlayProvider } from './contexts/CogcOverlayContext';
 import { DataPointContext } from './contexts/DataPointContext';
 import { MapModeProvider } from './contexts/MapModeContext';
 import StandardControls from './components/StandardControls';
+import Sidebar from './components/Sidebar';
 import { planetCode, scopeResults } from './utils/searchFilters';
 import { resolveTerritories } from './utils/territories';
 
@@ -258,4 +259,45 @@ test('reviewed snapshots yield the expected planet and system counts in unified 
     expect(new Set(results.map(r => r.systemId)).size).toBe(systems);
     expect(results.map(planetCode).sort()).toEqual(codes || expect.any(Array));
   }
+});
+
+test('help dismisses with Escape and expanding tools does not reload Gateway data', async () => {
+  await mount(graph, true);
+  const help = button('Symbol help');
+  fireEvent.click(help);
+  expect(help).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.keyDown(screen.getByRole('region', { name: 'Symbol legend' }), { key: 'Escape' });
+  expect(help).toHaveFocus();
+  expect(help).toHaveAttribute('aria-expanded', 'false');
+  click('Advanced Options');
+  expect(button('Hide Advanced')).toHaveAttribute('aria-expanded', 'true');
+  click('Warehouse');
+  click('Hide Advanced');
+  expect(screen.getByRole('status')).toHaveTextContent('Warehouse');
+  expect(global.fetch.mock.calls.filter(([url]) => url.endsWith('/gateways.json'))).toHaveLength(1);
+});
+
+test('ending a route leaves the drawer closed until the next explicit star selection', async () => {
+  const collapse = jest.fn();
+  const drawer = (selectionRevision, isPathfindingEnabled) => (
+    <GraphContext.Provider value={graph}>
+      <SearchProvider>
+        <SelectionContext.Provider value={{ selectedSystem: 'west', selectionRevision, isPathfindingEnabled }}>
+          <CogcOverlayProvider>
+            <MapModeProvider>
+              <Sidebar members={members} isCollapsed setIsCollapsed={collapse} />
+            </MapModeProvider>
+          </CogcOverlayProvider>
+        </SelectionContext.Provider>
+      </SearchProvider>
+    </GraphContext.Provider>
+  );
+  const { rerender } = render(drawer(1, true));
+  await tick();
+  rerender(drawer(2, true));
+  rerender(drawer(2, false));
+  expect(collapse).not.toHaveBeenCalled();
+  rerender(drawer(3, false));
+  expect(collapse).toHaveBeenCalledTimes(1);
+  expect(collapse).toHaveBeenCalledWith(false);
 });

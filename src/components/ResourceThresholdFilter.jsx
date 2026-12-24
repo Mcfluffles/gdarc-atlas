@@ -31,13 +31,14 @@ const ResourceThresholdFilter = () => {
       <div className="resource-filter-controls">
         <button
           className={`resource-relative-btn ${isRelativeThreshold ? 'active' : ''}`}
+          aria-pressed={isRelativeThreshold}
           onClick={handleToggleChange}
           data-tooltip="Relative to highest concentration (on) or absolute percentage (off)"
         >
           Relative
         </button>
         <select
-          className="resource-type-select"
+          aria-label="Resource type" className="resource-type-select"
           value={resourceTypeFilter}
           onChange={handleResourceTypeChange}
         >
@@ -47,7 +48,7 @@ const ResourceThresholdFilter = () => {
           <option value="LIQUID">Liquid</option>
         </select>
         <input
-          type="number"
+          aria-label="Resource threshold" type="number"
           min="0"
           max="1"
           step="0.05"

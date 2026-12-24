@@ -24,11 +24,32 @@ const ResourceIcon = ({ type }) => {
   return <span title={type}>{icon}</span>;
 };
 
-const PlanetTypeIcon = ({ isRocky, cogcProgram }) => {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const iconRef = useRef(null);
-  const [tooltipStyle, setTooltipStyle] = useState({});
+// Render above the scrolling pane, on the side with room for the workforce table.
+function PlanetHint({ label, icon, children }) {
+  const [position, setPosition] = useState(null);
+  const show = event => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setPosition({
+      right: Math.max(6, Math.min(window.innerWidth - 276, window.innerWidth - rect.right)),
+      ...(rect.bottom < window.innerHeight / 2 ? { top: rect.bottom + 4 } : { bottom: window.innerHeight - rect.top + 4 })
+    });
+  };
+  return <>
+    <button className="planet-condition-icon" aria-label={label} aria-expanded={!!position}
+      onPointerEnter={e => { if (e.pointerType === 'mouse') show(e); }}
+      onPointerLeave={() => setPosition(null)} onBlur={() => setPosition(null)}
+      onClick={show} onKeyDown={e => {
+        if (e.key === 'Escape' && position) {
+          e.preventDefault();
+          setPosition(null);
+        }
+      }}>{icon}</button>
+    {position && ReactDOM.createPortal(
+      <div role="status" className="planet-hint" style={position}>{children}</div>, document.body)}
+  </>;
+}
 
+const PlanetTypeIcon = ({ isRocky, cogcProgram }) => {
   const IconComponent = isRocky ? Earth : Cloud;
   const typeText = isRocky ? "Rocky Planet" : "Gas Giant";
 
@@ -45,72 +66,23 @@ const PlanetTypeIcon = ({ isRocky, cogcProgram }) => {
     return `${days.toFixed(1)} days ago`;
   };
 
-  const handleMouseEnter = () => {
-    if (iconRef.current) {
-      const rect = iconRef.current.getBoundingClientRect();
-      setTooltipStyle({
-        position: 'fixed',
-        top: rect.bottom + 5,
-        left: rect.left,
-        backgroundColor: '#333',
-        color: 'white',
-        padding: '10px',
-        borderRadius: '4px',
-        boxShadow: '0 4px 8px rgba(0,0,0,0.5)',
-        border: '2px solid #222222',
-        minWidth: '150px',
-        zIndex: 2000,
-        pointerEvents: 'none'
-      });
-    }
-    setShowTooltip(true);
-  };
-
   return (
-    <>
-      <div 
-        ref={iconRef}
-        className="planet-condition-icon" 
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={() => setShowTooltip(false)}
-        style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: '5px', cursor: 'help' }}
-      >
-        <IconComponent
-          size={18}
-          color="#f7a600"
-          strokeWidth={1.5}
-          style={{
-            display: 'inline-block',
-            verticalAlign: 'middle',
-            width: '18px',
-            height: '18px',
-            color: '#f7a600',
-            fill: 'none',
-            stroke: 'currentColor',
-          }}
-        />
-      </div>
-      {showTooltip && ReactDOM.createPortal(
-        <div className="tooltip" style={tooltipStyle}>
+    <PlanetHint label={typeText} icon={<IconComponent />}>
           <strong>{typeText}</strong>
           {cogcProgram && (
             <div style={{ marginTop: '5px', borderTop: '1px solid #555', paddingTop: '3px' }}>
-              <span style={{ fontSize: '10px', color: '#aaa' }}>CoGC Program:</span><br/>
+              <span style={{ fontSize: '12px', color: '#bacbdf' }}>CoGC Program:</span><br/>
               <span style={{ color: '#f7a600' }}>{formatProgram(cogcProgram.ProgramType)}</span>
-              <div style={{ fontSize: '10px', color: '#aaa', marginTop: '2px', fontStyle: 'italic' }}>
+              <div style={{ fontSize: '12px', color: '#bacbdf', marginTop: '2px', fontStyle: 'italic' }}>
                 Started: {getAgeString(cogcProgram.StartEpochMs)}
               </div>
             </div>
           )}
-        </div>,
-        document.body
-      )}
-    </>
+    </PlanetHint>
   );
 };
 
 const PlanetConditionIcon = ({ condition, value, ticker }) => {
-  const [showTooltip, setShowTooltip] = useState(false);
   let IconComponent;
   let tooltipContent;
   let iconColor;
@@ -128,40 +100,30 @@ const PlanetConditionIcon = ({ condition, value, ticker }) => {
     case 'gravity':
       IconComponent = Weight;
       tooltipContent = `Gravity: ${value.toFixed(2)} (${ticker})`;
-      iconColor = isLow(condition, value) ? '#6f6ff7' : '#f54c4c';
+      iconColor = isLow(condition, value) ? '#98baff' : '#ff8984';
       break;
     case 'temperature':
       IconComponent = Thermometer;
       tooltipContent = `Temperature: ${value.toFixed(2)}°C (${ticker})`;
-      iconColor = isLow(condition, value) ? '#6f6ff7' : '#f54c4c';
+      iconColor = isLow(condition, value) ? '#98baff' : '#ff8984';
       break;
     case 'pressure':
       IconComponent = Gauge;
       tooltipContent = `Pressure: ${value.toFixed(2)} atm (${ticker})`;
-      iconColor = isLow(condition, value) ? '#6f6ff7' : '#f54c4c';
+      iconColor = isLow(condition, value) ? '#98baff' : '#ff8984';
       break;
     default:
       return null;
   }
 
   return (
-    <div
-      className="planet-condition-icon"
-      onMouseEnter={() => setShowTooltip(true)}
-      onMouseLeave={() => setShowTooltip(false)}
-    >
-      <IconComponent size={16} color={iconColor} strokeWidth={1.5} />
-      {showTooltip && (
-        <div className="tooltip">{tooltipContent}</div>
-      )}
-    </div>
+    <PlanetHint label={tooltipContent} icon={<IconComponent color={iconColor} />}>
+      {tooltipContent}
+    </PlanetHint>
   );
 };
 
 const WorkforceIcon = ({ planetId, populationData }) => {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const iconRef = useRef(null);
-  const [tooltipPos, setTooltipPos] = useState({ top: 0, right: 0 });
   const data = populationData ? populationData[planetId] : null;
 
   if (!data) return null;
@@ -182,7 +144,7 @@ const WorkforceIcon = ({ planetId, populationData }) => {
   if (totalPop <= 10) return null;
 
   let iconColor = '#888888'; 
-  if (totalOpenJobs > 0) iconColor = '#f54c4c';
+  if (totalOpenJobs > 0) iconColor = '#ff8984';
   else if (totalUnemployed > 0) iconColor = '#66ff66';
 
   const getAgeString = (timestamp) => {
@@ -192,49 +154,14 @@ const WorkforceIcon = ({ planetId, populationData }) => {
     return `${days.toFixed(1)} days ago`;
   };
 
-  const handleMouseEnter = () => {
-    if (iconRef.current) {
-      const rect = iconRef.current.getBoundingClientRect();
-      setTooltipPos({
-        top: rect.bottom + 5, 
-        right: window.innerWidth - rect.right 
-      });
-    }
-    setShowTooltip(true);
-  };
-
   return (
-    <>
-      <div
-        ref={iconRef}
-        className="planet-condition-icon"
-        style={{ marginLeft: '8px', cursor: 'pointer' }}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={() => setShowTooltip(false)}
-        onClick={() => setShowTooltip(!showTooltip)}
-      >
-        <Users size={16} color={iconColor} strokeWidth={1.5} />
-      </div>
-      
-      {showTooltip && ReactDOM.createPortal(
-        <div className="tooltip" style={{ 
-          minWidth: '230px', 
-          textAlign: 'left', 
-          backgroundColor: '#222', 
-          border: '1px solid #444',
-          zIndex: 2000,
-          position: 'fixed',
-          top: tooltipPos.top,
-          right: tooltipPos.right,
-          pointerEvents: 'none',
-          boxShadow: '0 4px 6px rgba(0,0,0,0.3)'
-        }}>
+    <PlanetHint label="Workforce" icon={<Users color={iconColor} />}>
           <div style={{ 
             borderBottom: '1px solid #444', 
             paddingBottom: '5px', 
             marginBottom: '5px', 
-            fontSize: '11px', 
-            color: '#aaa',
+            fontSize: '12px',
+            color: '#bacbdf',
             display: 'flex',
             justifyContent: 'space-between'
           }}>
@@ -242,10 +169,10 @@ const WorkforceIcon = ({ planetId, populationData }) => {
             <span style={{ fontStyle: 'italic' }}>{getAgeString(data.Timestamp)}</span>
           </div>
 
-          <div style={{ display: 'flex', fontSize: '10px', color: '#888', marginBottom: '2px' }}>
+          <div style={{ display: 'flex', fontSize: '12px', color: '#bacbdf', marginBottom: '2px' }}>
             <span style={{ flex: 1 }}>Tier</span>
-            <span style={{ width: '65px', textAlign: 'right' }}>Unemployed</span>
-            <span style={{ width: '60px', textAlign: 'right' }}>Open Jobs</span>
+            <span style={{ width: '78px', textAlign: 'right' }}>Unemployed</span>
+            <span style={{ width: '68px', textAlign: 'right' }}>Open Jobs</span>
           </div>
 
           {tiers.map(tier => {
@@ -255,10 +182,10 @@ const WorkforceIcon = ({ planetId, populationData }) => {
             const hasOpenJobs = wf.OpenJobs > 0;
 
             return (
-              <div key={tier} style={{ display: 'flex', fontSize: '11px', marginBottom: '2px' }}>
+              <div key={tier} style={{ display: 'flex', fontSize: '12px', marginBottom: '2px' }}>
                 <span style={{ flex: 1, color: '#ddd' }}>{tier}</span>
                 <span style={{ 
-                  width: '65px', 
+                  width: '78px',
                   textAlign: 'right', 
                   color: hasUnemployment ? '#66ff66' : '#444',
                   fontWeight: hasUnemployment ? 'bold' : 'normal'
@@ -266,9 +193,9 @@ const WorkforceIcon = ({ planetId, populationData }) => {
                   {wf.Unemployed > 0 ? wf.Unemployed : '-'}
                 </span>
                 <span style={{ 
-                  width: '60px', 
+                  width: '68px',
                   textAlign: 'right', 
-                  color: hasOpenJobs ? '#f54c4c' : '#444',
+                  color: hasOpenJobs ? '#ff8984' : '#444',
                   fontWeight: hasOpenJobs ? 'bold' : 'normal'
                 }}>
                   {wf.OpenJobs > 0 ? wf.OpenJobs : '-'}
@@ -276,10 +203,7 @@ const WorkforceIcon = ({ planetId, populationData }) => {
               </div>
             );
           })}
-        </div>,
-        document.body
-      )}
-    </>
+    </PlanetHint>
   );
 };
 
@@ -302,7 +226,11 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
   const picker = useRef(null);
   const systems = useMemo(() => Object.values(universeData).map(([system]) => system)
     .sort((a, b) => a.NaturalId.localeCompare(b.NaturalId)), [universeData]);
+  // Exiting Pathfinding is not a new selection. Leave the current drawer alone.
+  const lastSelection = useRef(selectionRevision);
   React.useEffect(() => {
+    if (lastSelection.current === selectionRevision) return;
+    lastSelection.current = selectionRevision;
     if (selectedSystem && !isPathfindingEnabled) setIsCollapsed(false);
   }, [selectedSystem, selectionRevision, isPathfindingEnabled, setIsCollapsed]);
   const { searchMaterial, searchResults, isRelativeThreshold, isCompanySearch, filters } = useContext(SearchContext);
@@ -377,7 +305,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
     const backgroundColor = `hsl(${hue}, 100%, 50%)`;
 
     return (
-      <div className="concentration-bar-container-sb" style={{ width: '100px', backgroundColor: '#ddd', height: '10px', marginLeft: '5px' }}>
+      <div className="concentration-bar-container-sb">
         <div className="concentration-bar-sb" style={{ width: `${percentage}%`, backgroundColor, height: '100%' }} />
       </div>
     );
@@ -404,8 +332,8 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
               <h3>
                 <PlanetTypeIcon isRocky={planet.Surface} cogcProgram={activeCogc} />
                 <span style={{ marginLeft: '5px' }}>
-                  {planet.PlanetName}{' '}
-                  (<a href={`https://prunplanner.org/plan/${planet.PlanetNaturalId}`} className="planet-id-link" target="_blank" rel="noopener noreferrer">{planet.PlanetNaturalId}</a>)
+                  {planet.PlanetName && planet.PlanetName !== planet.PlanetNaturalId && planet.PlanetName + ' '}
+                  <a href={`https://prunplanner.org/plan/${planet.PlanetNaturalId}`} className="planet-id-link" target="_blank" rel="noopener noreferrer">{planet.PlanetNaturalId}</a>
                 </span>
                 {isConditionAbnormal('gravity', planet.Gravity) && (
                   <PlanetConditionIcon condition="gravity" value={planet.Gravity} ticker={getConditionTicker('gravity', planet.Gravity)} />
@@ -431,14 +359,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                   return (
                     <li
                       key={idx}
-                      className="resource-item-sb"
-                      style={{
-                        display: 'flex', alignItems: 'center', marginBottom: '5px',
-                        fontWeight: shouldHighlightResource ? 'bold' : 'normal',
-                        color: shouldHighlightResource ? '#4a90e2' : 'inherit',
-                        backgroundColor: shouldHighlightResource ? 'rgba(74, 144, 226, 0.1)' : 'transparent',
-                        padding: '2px 5px', borderRadius: '3px'
-                      }}
+                      className={shouldHighlightResource ? "resource-item-sb match" : "resource-item-sb"}
                     >
                       <ResourceIcon type={resource.ResourceType} />
                       <span style={{ marginLeft: '5px', minWidth: '50px' }}>{materialsMap[resource.MaterialId]?.Ticker || 'Unknown'}</span>
@@ -476,7 +397,9 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                               <div 
                                 key={cand.system.SystemId} 
                                 className="planned-gateway-item"
-                                onMouseEnter={() => setHoveredSystemId(cand.system.SystemId)} // Signal Enter
+                                onFocus={() => setHoveredSystemId(cand.system.SystemId)}
+                                onBlur={() => setHoveredSystemId(null)}
+                                onMouseEnter={() => setHoveredSystemId(cand.system.SystemId)}
                                 onMouseLeave={() => setHoveredSystemId(null)}                 // Signal Leave
                               >
                                   <span>{cand.system.Name}</span>
@@ -511,11 +434,13 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                                 key={cand.system.SystemId} 
                                 className="planned-gateway-item" 
                                 style={{flexDirection:'column', alignItems:'stretch'}}
-                                onMouseEnter={() => setHoveredSystemId(cand.system.SystemId)} // Signal Enter
+                                onFocus={() => setHoveredSystemId(cand.system.SystemId)}
+                                onBlur={() => setHoveredSystemId(null)}
+                                onMouseEnter={() => setHoveredSystemId(cand.system.SystemId)}
                                 onMouseLeave={() => setHoveredSystemId(null)}                 // Signal Leave
                                >
                                    <div style={{display:'flex', justifyContent:'space-between'}}>
-                                      <span style={{fontWeight:'bold', color:'#f7a600'}}>{cand.system.Name}</span>
+                                      <span style={{fontWeight:'bold', color:'var(--gold)'}}>{cand.system.Name}</span>
                                       <button className="delete-gw-btn" title="Add Dual Route" 
                                           onClick={() => addDualRoute(
                                               gatewayData.originA, 
@@ -527,7 +452,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                                         <Plus size={16} />
                                       </button>
                                    </div>
-                                   <div style={{display:'flex', justifyContent:'space-between', fontSize:'11px', marginTop:'2px', color:'#aaa'}}>
+                                   <div style={{display:'flex', justifyContent:'space-between', fontSize:'12px', marginTop:'2px', color:'var(--muted)'}}>
                                        <span>To A: {cand.distA.toFixed(2)}</span>
                                        <span>To B: {cand.distB.toFixed(2)}</span>
                                        <span style={{color:'#fff'}}>Tot: {cand.totalDist.toFixed(2)}</span>
@@ -555,16 +480,16 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
                         <li key={gw.id} className="planned-gateway-item" style={{flexDirection: 'column', alignItems: 'flex-start', gap: '4px'}}>
                             <div style={{display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center'}}>
                                 <span style={{fontWeight: 'bold', color: '#f7a600'}}>{gw.source} ↔ {gw.target}</span>
-                                <button className="delete-gw-btn" onClick={() => removePlannedGateway(gw.id)}>
+                                <button aria-label="Remove planned gateway" className="delete-gw-btn" onClick={() => removePlannedGateway(gw.id)}>
                                     <X size={14} />
                                 </button>
                             </div>
-                            <div style={{fontSize: '11px', color: '#bbb'}}>
+                            <div style={{fontSize: '12px', color: '#bbb'}}>
                                 Direct: <span style={{color: '#fff'}}>{gw.distance} pc</span> 
                                 {" "} FTL Path: <span style={{color: '#fff'}}>{gw.ftlDistance} pc</span>
                             </div>
                             {savings > 0 && (
-                                <div style={{fontSize: '11px', color: '#66ff66', fontWeight: 'bold'}}>
+                                <div style={{fontSize: '12px', color: '#66ff66', fontWeight: 'bold'}}>
                                     Saves {savings}%
                                 </div>
                             )}
@@ -579,10 +504,10 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
 
   return (
     <div className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
-      <button aria-label="System details" aria-expanded={!isCollapsed} className="toggle-btn" onClick={toggleSidebar}>
-        {isCollapsed ? <ChevronLeft /> : <ChevronRight />}
+      <button aria-label={activeMode === MAP_MODES.STANDARD ? "System details" : "Gateway results"} aria-controls="inspector" aria-expanded={!isCollapsed} className="toggle-btn" onClick={toggleSidebar}>
+        {isCollapsed ? <><ChevronLeft /><span>{activeMode === MAP_MODES.STANDARD ? 'System details' : 'Gateway results'}</span></> : <ChevronRight />}
       </button>
-      <div className="sidebar-content" hidden={isCollapsed}>
+      <div id="inspector" className="sidebar-content" hidden={isCollapsed}>
         {activeMode === MAP_MODES.STANDARD ? <>
           {!isCollapsed && (
             <label className="system-picker">

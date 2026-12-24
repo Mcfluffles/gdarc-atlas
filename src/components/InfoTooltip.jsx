@@ -5,28 +5,23 @@ const InfoTooltip = () => {
   const [isTooltipVisible, setIsTooltipVisible] = useState(false);
 
   return (
-    <div className="info-tooltip-container" style={{ position: 'relative' }}>
-      <Info
-        size={24}
-        color="#f7a600"
-        style={{ cursor: 'pointer' }}
-        onMouseEnter={() => setIsTooltipVisible(true)}
-        onMouseLeave={() => setIsTooltipVisible(false)}
-      />
+    <div className="info-tooltip-container"
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setIsTooltipVisible(false); }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse' && !e.currentTarget.contains(document.activeElement)) setIsTooltipVisible(false); }}
+      onKeyDown={e => {
+        if (e.key === 'Escape' && isTooltipVisible) {
+          e.preventDefault();
+          setIsTooltipVisible(false);
+          e.currentTarget.querySelector('button').focus();
+        }
+      }}>
+      <button type="button" aria-label="Symbol help" aria-expanded={isTooltipVisible}
+        onPointerEnter={e => { if (e.pointerType === 'mouse') setIsTooltipVisible(true); }}
+        onClick={e => setIsTooltipVisible(e.detail && e.nativeEvent.pointerType === 'mouse' ? true : !isTooltipVisible)}>
+        <Info size={20} aria-hidden="true" />
+      </button>
       {isTooltipVisible && (
-        <div className="tooltip" style={{
-          position: 'absolute',
-          top: '100%',
-          right: 0,
-          backgroundColor: '#333',
-          color: 'white',
-          padding: '10px',
-          borderRadius: '4px',
-          boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
-          width: '320px',
-          zIndex: 1000,
-          border: '2px solid #222222',
-        }}>
+        <div className="tooltip" tabIndex={0} role="region" aria-label="Symbol legend">
           <h4 style={{ margin: '0 0 10px 0' }}>Symbol Legend</h4>
           <h5 style={{ margin: '10px 0 5px 0' }}>Planet Types:</h5>
           <ul style={{ padding: 0, margin: 0, listStyle: 'none' }}>

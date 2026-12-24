@@ -8,16 +8,19 @@ import { cogcPrograms } from '../constants/cogcPrograms';
 import { facilities, territories } from '../utils/searchFilters';
 import ResourceThresholdFilter from './ResourceThresholdFilter';
 
-const ToggleToken = ({ label, active, onClick, tooltip, className }) => (
-  <button
+const ToggleToken = ({ label, active, onClick, tooltip, className }) => {
+  const tip = React.useId();
+  return <button
     className={`toggle-token ${active ? 'active' : ''} ${className}`}
     onClick={onClick}
     aria-pressed={active}
-    data-tooltip={tooltip}
+    aria-label={label}
+    aria-describedby={tooltip ? tip : undefined}
   >
     {label}
-  </button>
-);
+    {tooltip && <span id={tip} className="token-tip">{tooltip}</span>}
+  </button>;
+};
 
 const FilterCategory = ({ title, options, mouseoverText, selectedOptions, onChange }) => (
   <div className="filter-category">
@@ -79,7 +82,8 @@ const CogcFilter = ({ active, program, onToggle, onProgramChange }) => {
           className={`toggle-token1`}
         />
         <select
-          value={program}
+          aria-label="COGC program"
+          value={program || 'All Programs'}
           onChange={(e) => handleProgramChange(e.target.value)}
         >
           {cogcPrograms.map((program) => (
@@ -169,7 +173,7 @@ export const BasicFilters = () => {
   };
 
   return (
-    <div className="filter-categories basic-filters-container" style={{ display: 'flex', alignItems: 'center' }}>
+    <div className="filter-categories basic-filters-container">
       <div className="filter-category">
         <h4>Features</h4>
         <div className="toggle-group">
@@ -195,6 +199,7 @@ export const BasicFilters = () => {
         onChange={handleMinStarsChange}
       />
       <CogcFilter
+        program={overlayProgram}
         active={cogcActive}
         onToggle={handleCogcToggle}
         onProgramChange={handleCogcProgramChange}
@@ -217,7 +222,7 @@ export const AdvancedFilters = () => {
   };
 
   return (
-    <div className="filter-categories advanced-filters-container" style={{ display: 'flex', width: '100%', justifyContent: 'flex-start', flexWrap: 'wrap', borderTop: '1px solid #444', paddingTop: '5px', marginTop: '2px' }}>
+    <div className="filter-categories advanced-filters-container">
       <FilterCategory
         title="Planet Type"
         options={['Rocky', 'Gaseous']}

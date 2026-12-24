@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import * as d3 from 'd3';
 import { useMapMode } from '../contexts/MapModeContext';
 import { colors } from '../config/config';

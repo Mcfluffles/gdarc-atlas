@@ -22,3 +22,9 @@
 **/.env*
 **/*.test.*
 **/__fixtures__/
+!public/gdds/assets/CormorantGaramond-OFL.txt
+!public/gdds/assets/CormorantGaramond400.woff
+!public/gdds/assets/CormorantGaramond700.woff
+!public/gdds/assets/DMSans-OFL.txt
+!public/gdds/assets/DMSans400.woff
+!public/gdds/gdds-v1.css
