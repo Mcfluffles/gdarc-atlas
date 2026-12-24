@@ -92,11 +92,11 @@ test('half-open UTC evidence is independent of order, duplicates and list positi
   const row = { HasChamberOfCommerce: true, CurrentCOGCProgram: 'A',
     CurrentCOGCProgramEndTime: new Date(now + 500).toISOString(), COGCPrograms: Object.freeze([future, active, active]) };
   assert.ok(matchesCogc(row, 'A', now));
-  assert.equal(resolveCogc(row, now - 1).status, 'uncertain');
-  assert.equal(resolveCogc(row, now + 500).status, 'uncertain');
+  assert.equal(resolveCogc(row, now - 1).status, 'scheduled');
+  assert.equal(resolveCogc(row, now + 500).status, 'selected');
   assert.equal(resolveCogc(row, now + 800).status, 'expired');
-  assert.equal(resolveCogc({ COGCPrograms: [future] }, now).status, 'scheduled');
-  assert.equal(resolveCogc({ COGCPrograms: [active] }, now).status, 'unverified');
+  assert.equal(resolveCogc({ HasChamberOfCommerce:true, COGCPrograms: [future] }, now).status, 'scheduled');
+  assert.equal(resolveCogc({ COGCPrograms: [active] }, now).status, 'absent');
   const none = { ...row, CurrentCOGCProgram: null, CurrentCOGCProgramEndTime: '0001-01-01T00:00:00' };
   assert.equal(resolveCogc({ ...none, COGCPrograms: [] }, now).status, 'unknown');
   assert.ok(matchesCogc({ ...none, COGCPrograms: [{ ...active, ProgramType: null }] }, null, now));
@@ -173,17 +173,32 @@ test('Gallus schedule is neither a verified operation nor a competing report', (
     CurrentCOGCProgram: null, CurrentCOGCProgramEndTime: '0001-01-01T00:00:00' };
   for (const time of [start - 1, start, start + 1, t, end - 1, end, end + 1]) {
     const inside = start <= time && time < end;
-    assert.equal(resolveCogc(row, time).status, inside ? 'schedule' : time < start ? 'scheduled' : 'expired');
-    assert.equal(matchesCogc(row, type, time), false);
-    assert.equal(matchesCogc(row, type, time, true), inside);
-    assert.equal(matchesCogc(row, null, time, true), false);
+    assert.equal(resolveCogc(row, time).status, inside ? 'selected' : time < start ? 'scheduled' : 'expired');
+    assert.equal(matchesCogc(row, type, time), inside);
+    assert.equal(matchesCogc(row, null, time), false);
   }
-  assert.equal(resolveCogc({ HasChamberOfCommerce: true, COGCPrograms: [interval] }, t).status, 'schedule');
-  for (const patch of [{ CurrentCOGCProgram: 'OTHER' }, { CurrentCOGCProgram: 'INACTIVE' },
-    { CurrentCOGCProgramEndTime: new Date(end + 1).toISOString() }, { HasChamberOfCommerce: false },
+  assert.equal(resolveCogc({ HasChamberOfCommerce: true, COGCPrograms: [interval] }, t).status, 'selected');
+  for (const patch of [{ CurrentCOGCProgram: 'OTHER' },
+    { CurrentCOGCProgramEndTime: new Date(end + 1).toISOString() },
     { CurrentCOGCProgramEndTime: 'bad' }, { COGCPrograms: [interval, { ...interval, StartEpochMs: start + 1 }] }]) {
     assert.equal(resolveCogc({ ...row, ...patch }, t).status, 'uncertain');
-    assert.equal(matchesCogc({ ...row, ...patch }, type, t, true), false);
+    assert.equal(matchesCogc({ ...row, ...patch }, type, t), false);
   }
-  assert.equal(resolveCogc({ ...row, CurrentCOGCProgramEndTime: new Date(end).toISOString() }, t).status, 'unverified');
+  assert.equal(resolveCogc({ ...row, CurrentCOGCProgramEndTime: new Date(end).toISOString() }, t).status, 'selected');
+});
+
+test('manual conversion retains only canonical public upkeep and first receipt', async () => {
+  const input = read('sample'), data = read('baseline');
+  const row = input.planets.find(p=>p.HasChamberOfCommerce);
+  row.COGCUpkeeps = ['RAT','MCG','DW','PE'].map(Ticker=>({
+    Ticker,Amount:15,CurrentAmount:0,DueDate:'2026-12-26T10:00:00+02:00',Company:'private'
+  }));
+  const {state} = await normalize(k=>input[k],baseline(data),now,false);
+  const normalized = state.planets.get(row.PlanetId);
+  assert.doesNotMatch(JSON.stringify(normalized),/private/);
+  const {output} = convert(data,state,now);
+  const planet = output.planets.find(p=>p.PlanetId===row.PlanetId);
+  assert.equal(planet.UpkeepSeenAt,now);
+  assert.deepEqual(planet.COGCUpkeeps.map(m=>m.Ticker),['DW','MCG','PE','RAT']);
+  assert.equal(planet.COGCUpkeeps[0].DueDate,'2026-12-26T08:00:00.000Z');
 });

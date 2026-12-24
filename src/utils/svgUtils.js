@@ -33,7 +33,7 @@ const createPlanetTierIndicator = (starCount) => {
 };
 
 // Function to create and show the info panel
-const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter, now, universeData, planetData, includeSchedule) => {
+const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter, now, universeData, planetData, overlay) => {
   const isPlanetInSearchResults = (planetId) => {
     return searchResults.some(result => result.systemId === systemId && planetCode(result) === planetId);
   };
@@ -121,8 +121,8 @@ const showInfoPanel = (rect, x, y, searchResults, materials, isRelativeThreshold
         </div>
       </div>`;
     if (planet.HasChamberOfCommerce) {
-      const formattedProgram = escapeText(cogcLabel(resolveCogc(planet, now)));
-      const isCogcMatch = matchesCogc(planet, selectedCogcProgram, now, includeSchedule);
+      const formattedProgram = escapeText(cogcLabel(overlay?.chambers.get(planet) || resolveCogc(planet, now)));
+      const isCogcMatch = overlay ? overlay.matches?.has(planet.PlanetNaturalId) : matchesCogc(planet, selectedCogcProgram, now);
       const style = isCogcMatch ? 'color: #f7a600; font-weight: bold;' : '';
       
       content += `<div class="cogc-program" style="${style}">CoGC: ${formattedProgram}</div>`;
@@ -199,7 +199,7 @@ export const drawGatewayHover = (g, systemId, gatewayData, universeData) => {
     }
 };
 
-export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold, selectedCogcProgram, activeMode, gatewayData, universeData, resourceTypeFilter, now, planetData, includeSchedule) => {
+export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold, selectedCogcProgram, activeMode, gatewayData, universeData, resourceTypeFilter, now, planetData, overlay) => {
   let hoverTimer;
   const duration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
   g.selectAll('rect').each(function() {
@@ -285,7 +285,7 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
           clearTimeout(hoverTimer);
           hoverTimer = setTimeout(() => {
             const [x, y] = d3.pointer(event, document.body); 
-            showInfoPanel(rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter, now, universeData, planetData, includeSchedule);
+            showInfoPanel(rect, x, y, searchResults, materials, isRelativeThreshold, selectedCogcProgram, resourceTypeFilter, now, universeData, planetData, overlay);
           }, 400);
       }
 

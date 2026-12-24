@@ -1,7 +1,7 @@
 import DataStatus from './DataStatus';
 import { RouteComparison, useRoutes } from './RouteComparison';
 import { NetworkTools, NetworkLayer, GatewayInspector, focusSystems } from './GatewayNetwork';
-import { matchesCogc } from '../utils/snapshot';
+import { ChamberLegend, UpkeepLayer } from './Chambers';
 import React, { useEffect, useContext, useRef, useCallback, useState } from 'react';
 import Sidebar from './Sidebar';
 import Territories, { fit } from './Territories';
@@ -36,11 +36,10 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   };
   const { planetData, materials, universeData } = useContext(GraphContext);
   const { highlightSelectedSystem, selectedSystem, isPathfindingEnabled, comparing, dispatch, pathfindingSelection } = useContext(SelectionContext);
-  const { overlayProgram } = useCogcOverlay();
-  
-  // EXCESSIVE COMMENTING: Inject `filters` array to determine if the CoGC logical toggle is actively narrowing the dataset.
-  const { now, members, setMembers, searchResults, isRelativeThreshold, filters, resourceTypeFilter } = useContext(SearchContext);
-  
+  const { overlayProgram, mode, systems, matches } = useCogcOverlay();
+
+  const { now, members, setMembers, searchResults, isRelativeThreshold, chambers, resourceTypeFilter } = useContext(SearchContext);
+
   const { activeMode, network, networkFailed, gatewayData, setOriginById, addPlannedGateway, resetSelection, hoveredSystemId, getFtlDistance } = useMapMode();
 
   const routes = useRoutes();
@@ -197,12 +196,12 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
           activeMode,
           gatewayData,
           universeData,
-          resourceTypeFilter, now, planetData, filters.includeSchedule
+          resourceTypeFilter, now, planetData, { chambers, matches:mode === 'off' ? null : matches }
       );
       attachClickEvents(graphRef.current.g);
       return clearHover;
     }
-  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter, now, planetData, filters.includeSchedule]);
+  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter, now, planetData, chambers, matches, mode]);
 
   useEffect(() => {
     if (!graphRef.current || !universeData) return;
@@ -244,26 +243,16 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
     return () => { outline.remove(); };
   }, [mapRenderKey, selectedSystem, isPathfindingEnabled, activeMode]);
 
-  const isCogcFilterActive = filters && filters.cogcProgram && filters.cogcProgram.length > 0;
-
   const applyCogcOverlay = useCallback(() => {
     if (!graphRef.current) return;
     const { g } = graphRef.current;
-    
     g.selectAll('.cogc-overlay-rect').remove();
-
-    // EXCESSIVE COMMENTING: Exclusivity trap. If the visual dropdown is completely clear OR the restrictive search toggle is actively running logic filtering, bypass the SVG styling entirely to prevent double-saturation visual noise!
-    if (!overlayProgram || isCogcFilterActive) {
-      g.selectAll('rect').classed('cogc-overlay', false).property('cogcOverlayRect', null);
-      return;
-    }
-
-    g.selectAll('rect').each(function() {
+    const stars = g.selectAll('rect[id]').classed('cogc-overlay', false).property('cogcOverlayRect', null);
+    if (mode !== 'program' || activeMode !== MAP_MODES.STANDARD) return;
+    stars.each(function() {
       const rect = d3.select(this);
-      const systemId = d3.select(this).attr('id');
-      const planets = planetData[systemId];
-
-      if (planets?.some(planet => matchesCogc(planet, selectedProgramValue, now, filters.includeSchedule))) {
+      const systemId = this.id;
+      if (systems.has(systemId)) {
         rect.classed('cogc-overlay', true);
         const x = parseFloat(rect.attr('x'));
         const y = parseFloat(rect.attr('y'));
@@ -275,7 +264,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
 
         const overlayRect = g.append('rect')
           .attr('class', 'cogc-overlay-rect')
-          .attr('stroke-dasharray', planets.some(p => matchesCogc(p, selectedProgramValue, now)) ? null : '4 3')
+          .attr('pointer-events','none')
           .attr('x', x - scaleUp/2)
           .attr('y', y - scaleUp/2)
           .attr('width', width + scaleUp)
@@ -286,12 +275,9 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
           .attr('rx', borderRadius)
           .attr('ry', borderRadius);
         rect.property('cogcOverlayRect', overlayRect);
-      } else {
-        rect.classed('cogc-overlay', false);
-        rect.property('cogcOverlayRect', null);
       }
     });
-  }, [overlayProgram, planetData, selectedProgramValue, isCogcFilterActive, now, filters.includeSchedule]); // EXCESSIVE COMMENTING: Bound the exclusivity boolean into the dependency array.
+  }, [mode, systems, activeMode]);
 
   useEffect(() => {
     applyCogcOverlay();
@@ -314,10 +300,12 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
         <NetworkTools network={network} failed={networkFailed} enabled={showNetwork} lines={showLines}
           toggle={setShowNetwork} toggleLines={setShowLines} browse={() => openGateway(null)} />
         <DataStatus />
+        {activeMode === MAP_MODES.STANDARD && <ChamberLegend />}
         {changed && <span role="status">Selected installation removed in a snapshot update.</span>}
       </Territories>
       <div className="map-row">
         <div id="map-container">
+          {activeMode === MAP_MODES.STANDARD && <UpkeepLayer mapRef={graphRef} mapRenderKey={mapRenderKey} />}
           <DataPointOverlay mapRef={graphRef} mapRenderKey={mapRenderKey} />
           {activeMode === MAP_MODES.STANDARD && network && (visible || route?.crossings > 0) && <NetworkLayer mapRef={graphRef} mapRenderKey={mapRenderKey}
             network={network} markers={visible} lines={visible && showLines} route={comparing ? route : null} selected={facility} open={openGateway} />}

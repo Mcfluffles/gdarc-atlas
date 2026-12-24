@@ -24,8 +24,9 @@ export function hasFacilities(planet, fields) {
 
 // Scope before expanding systems. Expanded planets follow the same path as
 // direct planet hits, including the existing environmental filters.
-export function scopeResults(results, { territory, facilities, cogcProgram = [] }, members, planetData) {
-  if (territory === 'all' && !facilities.length && !cogcProgram.length) return results;
+export function scopeResults(results, { territory, facilities, cogcProgram = [], upkeep = [], staleOnly }, members, planetData) {
+  const chamberFilter = cogcProgram.length || upkeep.length || staleOnly;
+  if (territory === 'all' && !facilities.length && !chamberFilter) return results;
   const scoped = [];
   const seen = new Set();
   function addPlanet(result) {
@@ -39,7 +40,7 @@ export function scopeResults(results, { territory, facilities, cogcProgram = [] 
       const member = members.get(systemId);
       if (!member || (territory !== 'realm' && member.duchyKey !== territory)) continue;
     }
-    if (result.type === 'system' && (facilities.length || cogcProgram.length)) {
+    if (result.type === 'system' && (facilities.length || chamberFilter)) {
       for (const planet of planetData[systemId] || []) {
         addPlanet({ type: 'planet', id: planet.PlanetNaturalId, systemId });
       }

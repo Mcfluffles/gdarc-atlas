@@ -50,7 +50,8 @@ export function useSnapshots(systems, planets, population) {
   }, [systems,planets,population,source,fallback]);
 
   const worlds = useMemo(() => release.planets ?
-    planets.map((p,i) => ({ ...p, CurrentCOGCProgram:undefined, CurrentCOGCProgramEndTime:undefined, ...release.planets.data[i] })) :
+    planets.map((p,i) => ({ ...p, CurrentCOGCProgram:undefined, CurrentCOGCProgramEndTime:undefined,
+      COGCUpkeeps:undefined, UpkeepSeenAt:undefined, ChamberEvidence:undefined, ...release.planets.data[i] })) :
     planets, [release.planets,planets]);
   const planetData = useMemo(() => Object.groupBy(worlds,p => p.SystemId),[worlds]);
   const status = {};

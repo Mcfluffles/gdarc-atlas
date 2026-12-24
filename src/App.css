@@ -231,6 +231,3 @@ footer {
 .workforce th:first-child, .workforce td:first-child { text-align: left; }
 .workforce th, .planet-hint .stale { color: #f4d38f; }
 .planet-info-sb h3 span, .cogc-detail, .planet-hint { overflow-wrap: anywhere; }
-.schedule-option { display: flex; align-items: center; font-size: 12px; gap: 4px; color: var(--muted); }
-.schedule-option input { accent-color: var(--gold); }
-.cogc-detail.schedule summary { color: var(--gold); text-decoration: underline dashed; text-underline-offset: 3px; }

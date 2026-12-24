@@ -1,4 +1,4 @@
-import { matchesCogc, nameRank, normalizeName } from '../utils/snapshot';
+import { matchesProgram, resolveCogc, nameRank, normalizeName } from '../utils/snapshot';
 import useObservationTime from './useObservationTime';
 import React, { createContext, useState, useCallback, useContext, useMemo, useEffect, useRef } from 'react';
 import { GraphContext } from './GraphContext';
@@ -23,8 +23,13 @@ const splitCamelCase = (str) => {
 
 export const SearchProvider = ({ children }) => {
   const [searchResults, setSearchResults] = useState([]);
-  const { universeData, planetData, materials, populationData } = useContext(GraphContext);
-  const now = useObservationTime(planetData, populationData);
+  const { universeData, planetData, materials, populationData, snapshots } = useContext(GraphContext);
+  const fetched = snapshots?.status.planets.fetched;
+  const now = useObservationTime(planetData, populationData, fetched);
+  const chambers = useMemo(() => new Map(Object.values(planetData || {}).flat()
+    .filter(p => p.HasChamberOfCommerce).map(p => [p,resolveCogc(p,now,fetched)])),[planetData,now,fetched]);
+  const [mode,setMode] = useState('off');
+  const [overlayProgram,setOverlayProgram] = useState('All Programs');
   const [searchMaterial, setSearchMaterial] = useState([]);
   const [searchMaterialConcentrationLiquid, setSearchMaterialConcentrationLiquid] = useState([]);
   const [searchMaterialConcentrationGaseous, setSearchMaterialConcentrationGaseous] = useState([]);
@@ -38,7 +43,7 @@ export const SearchProvider = ({ children }) => {
     gravity: ['Low', 'High'],
     temperature: ['Low', 'High'],
     pressure: ['Low', 'High'],
-    cogcProgram: [],
+    cogcProgram: [], upkeep: [], staleOnly:false,
     minStars: 0,
     requireAvailablePlots: false
   });
@@ -95,17 +100,24 @@ export const SearchProvider = ({ children }) => {
     return ids;
   }, [planetData]);
 
+  const chamberFilter = !!(filters.cogcProgram.length || filters.upkeep.length || filters.staleOnly);
   const applyFiltersToResults = useCallback((resultsToFilter) => {
     const scoped = scopeResults(resultsToFilter, filters, members, planetData);
     const filtered = scoped.filter(result => {
       if (result.type === 'system') return true;
-      if (result.type === 'company_base' && !filters.facilities.length && !filters.cogcProgram.length) return true;
+      if (result.type === 'company_base' && !filters.facilities.length && !chamberFilter) return true;
 
       const targetPlanetId = planetCode(result);
       const planet = planetData[result.systemId]?.find(p => p.PlanetNaturalId === targetPlanetId);
       if (!planet || !hasFacilities(planet, filters.facilities)) return false;
-      if (filters.cogcProgram.length && !filters.cogcProgram.some(program => matchesCogc(planet, program, now, filters.includeSchedule))) return false;
-      if (result.type === 'company_base') return true;
+      if (chamberFilter) {
+        const r = chambers.get(planet);
+        if (!r || (filters.staleOnly && !r.stale) ||
+            (filters.upkeep.length && !filters.upkeep.includes(r.upkeep)) ||
+            (filters.cogcProgram.length && !filters.cogcProgram.some(program => matchesProgram(r,program)))) return false;
+      }
+      if (chamberFilter && result.type !== 'material' && resourceTypeFilter !== 'ALL' &&
+          !planet.Resources.some(r => r.ResourceType === resourceTypeFilter)) return false;
 
       if (result.type === 'material') {
         if (resourceTypeFilter !== 'ALL' && result.resourceType !== resourceTypeFilter) {
@@ -177,7 +189,7 @@ export const SearchProvider = ({ children }) => {
     });
 
     return Array.from(new Set(filtered.map(JSON.stringify))).map(JSON.parse);
-  }, [members, planetData, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter, maxFactorPerMaterial, plotsData, now]);
+  }, [members, planetData, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter, maxFactorPerMaterial, plotsData, chambers, chamberFilter]);
 
 
   const finalizeAndHighlight = useCallback((uniqueResults, matchingMaterialIds = []) => {
@@ -433,7 +445,9 @@ export const SearchProvider = ({ children }) => {
     clearTimeout(filterTimer.current);
     filterTimer.current = null;
     prevFilterSnapshotRef.current = null;
-    setFilters(current => ({ ...current, territory: 'all', facilities: [] }));
+    setFilters(current => ({ ...current, territory: 'all', facilities: [], cogcProgram:[], upkeep:[], staleOnly:false }));
+    setMode('off');
+    setOverlayProgram('All Programs');
     setUnifiedSearchTerm('');
     setSearchMaterial([]);
     setSearchMaterialConcentrationLiquid([]);
@@ -455,7 +469,7 @@ export const SearchProvider = ({ children }) => {
 
   // Only scoped searches depend on the map join. Wait for planet data
   // without losing edits made during startup or a pending debounce.
-  const snapshot = JSON.stringify({ clock: filters.cogcProgram.length ? now : null, filters: { ...filters, includeSchedule: filters.cogcProgram.length ? filters.includeSchedule : undefined }, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
+  const snapshot = JSON.stringify({ clock: chamberFilter ? [now,fetched] : null, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
   const scope = filters.territory === 'all' ? null : members;
   const prevFilterSnapshotRef = useRef({ snapshot, scope, planetData });
 
@@ -481,7 +495,7 @@ export const SearchProvider = ({ children }) => {
   return (
     <SearchContext.Provider
       value={{
-        now,
+        now, chambers, hasSearch:searched.current, mode, setMode, overlayProgram, setOverlayProgram,
         members,
         setMembers,
         searchResults,

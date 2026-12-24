@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { hash } from '../scripts/atlas-data/source.mjs';
-import { layers, hour, cadence, compatibility, requireValid, validateLayer } from '../src/utils/releases.js';
+import { packLayer, unpackLayer, layers, hour, cadence, compatibility, requireValid, validateLayer } from '../src/utils/releases.js';
 import { candidate, download } from './candidate.mjs';
 
 const minute = 60000;
@@ -30,10 +30,11 @@ export async function openStore(dir, base, clock = Date.now) {
   function readLayer(name, ref) {
     const payload = JSON.parse(file(ref.digest));
     requireValid(payload.schema === 1 && payload.key === key && payload.layer === name);
-    const { oldest,newest } = validateLayer(name,payload.data,base,clock());
+    const data = unpackLayer(payload);
+    const { oldest,newest } = validateLayer(name,data,base,ref.fetched);
     requireValid(ref.oldest === oldest && ref.newest === newest && newest <= ref.fetched &&
       ref.fetched <= ref.validated && ref.validated <= clock());
-    return payload.data;
+    return data;
   }
   function verified(row) {
     const refs = JSON.parse(row.refs);
@@ -122,7 +123,7 @@ export async function openStore(dir, base, clock = Date.now) {
       job.due = Math.max(clock()+cadence[name],job.hold || 0);
       if (result) {
         const {data, oldest, newest, review} = result;
-        const bytes = Buffer.from(JSON.stringify({schema:1,key,layer:name,data}));
+        const bytes = Buffer.from(JSON.stringify(packLayer(key,name,data)));
         requireValid(bytes.length <= 16*1024**2);
         const digest = hash(bytes);
         const ref = {digest,oldest,newest,fetched,validated:clock()};

@@ -1,9 +1,10 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext } from 'react';
 import { SearchContext } from '../contexts/SearchContext';
 import { useCogcOverlay } from '../contexts/CogcOverlayContext';
 import { SelectionContext } from '../contexts/SelectionContext';
 import { useDataPoints } from '../contexts/DataPointContext';
 import { useMapMode, MAP_MODES } from '../contexts/MapModeContext';
+import { urgency } from '../utils/snapshot';
 import { cogcPrograms } from '../constants/cogcPrograms';
 import { facilities, territories } from '../utils/searchFilters';
 import ResourceThresholdFilter from './ResourceThresholdFilter';
@@ -58,51 +59,54 @@ const StarFilter = ({ activeValue, onChange }) => (
   </div>
 );
 
-const CogcFilter = ({ active, program, onToggle, onProgramChange }) => {
+const CogcFilter = () => {
   const { filters, updateFilters } = useContext(SearchContext);
-  const { setOverlayProgram } = useCogcOverlay();
-
-  const handleProgramChange = (value) => {
-    onProgramChange(value);
-    if (value !== 'ALL' && value !== null) {
-      setOverlayProgram(value);
-    } else {
-      setOverlayProgram(null);
-    }
-  };
-
-  return (
-    <div className="filter-category">
-      <h4>Cogc Program</h4>
-      <div className="cogc-filter-controls">
-        <ToggleToken
-          label="Cogc"
-          active={active}
-          onClick={onToggle}
-          tooltip="Toggle Cogc Program filter, dropdown activates an overlay"
-          className={`toggle-token1`}
-        />
-        <select
-          aria-label="COGC program"
-          value={program || 'All Programs'}
-          onChange={(e) => handleProgramChange(e.target.value)}
-        >
-          {cogcPrograms.map((program) => (
-            <option key={program.value} value={program.display}>
-              {program.display}
-            </option>
-          ))}
-        </select>
-      </div>
-      <label className="schedule-option">
-        <input type="checkbox" checked={!!filters.includeSchedule}
-          onChange={e => updateFilters({ ...filters, includeSchedule: e.target.checked })} />
-        Include schedule-only programs
-      </label>
-      {filters.includeSchedule && <small className="schedule-option">Dashed overlay · operation unconfirmed</small>}
+  const { mode,setMode,overlayProgram,setOverlayProgram } = useCogcOverlay();
+  const active = !!filters.cogcProgram.length;
+  const choose = display => cogcPrograms.find(p => p.display === display).value;
+  const patch = changes => updateFilters({...filters,...changes});
+  return <div className="filter-category chamber-controls">
+    <h4>COGC programs</h4>
+    <div className="cogc-filter-controls">
+      <ToggleToken label="Filter" active={active} className="toggle-token1"
+        tooltip="Filter search by the selected program" onClick={() =>
+          patch({cogcProgram:active ? [] : [choose(overlayProgram)]})} />
+      <select aria-label="COGC program" value={overlayProgram} onChange={e => {
+        const display = e.target.value;
+        setOverlayProgram(display);
+        if (mode === 'off') setMode('program');
+        if (active) patch({cogcProgram:[choose(display)]});
+      }}>
+        {cogcPrograms.map(p => <option key={p.display}>{p.display}</option>)}
+      </select>
     </div>
-  );
+  </div>;
 };
+
+function UpkeepFilter() {
+  const { filters, updateFilters } = useContext(SearchContext);
+  const { mode,setMode } = useCogcOverlay();
+  const { upkeep,staleOnly } = filters;
+  return <div className="filter-category upkeep-controls">
+    <h4>Chamber map</h4>
+    <select aria-label="Chamber map" value={mode} onChange={e => setMode(e.target.value)}>
+      <option value="off">Overlay off</option>
+      <option value="program">COGC programs</option>
+      <option value="upkeep">COGC upkeep</option>
+    </select>
+    <details>
+      <summary>Upkeep filters{upkeep.length ? ' · '+upkeep.length : ''}</summary>
+      <div>{urgency.map(state => <label key={state}>
+        <input type="checkbox" checked={upkeep.includes(state)} onChange={e => {
+          if (mode === 'off') setMode('upkeep');
+          updateFilters({...filters, upkeep:e.target.checked ? [...upkeep,state] : upkeep.filter(v => v !== state)});
+        }} /> {state}
+      </label>)}
+      <label><input type="checkbox" checked={staleOnly} onChange={e =>
+        updateFilters({...filters,staleOnly:e.target.checked})} /> Stale only</label></div>
+    </details>
+  </div>;
+}
 
 const MapModesFilter = () => {
   const { isPathfindingEnabled, togglePathfinding } = useContext(SelectionContext);
@@ -142,9 +146,6 @@ const MapModesFilter = () => {
 
 export const BasicFilters = () => {
   const { filters, updateFilters } = useContext(SearchContext);
-  const [cogcActive, setCogcActive] = useState(false);
-  const { overlayProgram } = useCogcOverlay();
-
   const handleChange = (category, option) => {
     const newFilters = {
       ...filters,
@@ -157,26 +158,6 @@ export const BasicFilters = () => {
 
   const handleMinStarsChange = (value) => {
     updateFilters({ ...filters, minStars: value });
-  };
-
-  const handleCogcToggle = () => {
-    setCogcActive(!cogcActive);
-    if (!cogcActive) {
-      const programObject = cogcPrograms.find(program => program.display === overlayProgram);
-      let programValue = programObject ? programObject.value : (overlayProgram == null ? 'ALL' : 'ALL');
-      updateFilters({ ...filters, cogcProgram: [programValue] });
-    } else {
-      updateFilters({ ...filters, cogcProgram: [] });
-    }
-  };
-
-  const handleCogcProgramChange = (value) => {
-      if(cogcActive) {
-        const valueToSet = cogcPrograms.find(program => program.display === value);
-        updateFilters({ ...filters, cogcProgram: [valueToSet.value] });
-      } else {
-        updateFilters({ ...filters, cogcProgram: [] });
-      }
   };
 
   return (
@@ -205,12 +186,8 @@ export const BasicFilters = () => {
         activeValue={filters.minStars}
         onChange={handleMinStarsChange}
       />
-      <CogcFilter
-        program={overlayProgram}
-        active={cogcActive}
-        onToggle={handleCogcToggle}
-        onProgramChange={handleCogcProgramChange}
-      />
+      <CogcFilter />
+      <UpkeepFilter />
     </div>
   );
 };

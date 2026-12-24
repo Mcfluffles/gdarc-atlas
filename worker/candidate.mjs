@@ -1,3 +1,4 @@
+import { explicit, reportedEnd, distinctPeriods, projectBill, chamberFields } from '../src/utils/chambers.js';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual as equal } from 'node:util';
 import { check, epoch, fields, bool, string, index, programs } from '../scripts/atlas-data/contract.mjs';
@@ -15,6 +16,34 @@ export function baseline() {
 
 function complete(actual, expected) {
   check(actual >= expected * 0.95, 'Coverage drop');
+}
+
+// A tied planet time is not a chamber revision. Only accept additive history,
+// forward billing cycles and independently dated summary transitions.
+function conflict(old,next,now) {
+  const history = distinctPeriods(old.COGCPrograms);
+  const added = next.COGCPrograms.filter(r => !history.some(h => equal(h,r)));
+  if (history.length + added.length !== next.COGCPrograms.length ||
+      added.some(r => history.some(h => h.StartEpochMs < r.EndEpochMs && r.StartEpochMs < h.EndEpochMs)))
+    return 'periodConflict';
+  const before = explicit(old.CurrentCOGCProgram) || old.ChamberEvidence?.type;
+  const after = explicit(next.CurrentCOGCProgram);
+  const end = reportedEnd(next.CurrentCOGCProgramEndTime);
+  const last = reportedEnd(old.CurrentCOGCProgramEndTime) ?? old.ChamberEvidence?.end;
+  const later = end > now && end > (last || 0) && next.COGCPrograms.some(r =>
+    r.StartEpochMs <= now && r.EndEpochMs === end && r.ProgramType === after);
+  if (((before && after && before !== after) || (last && end && end !== last)) && !later)
+    return 'summaryConflict';
+}
+
+// A newer planet timestamp cannot roll back an independently dated bill.
+function billConflict(old,bill) {
+  if (bill?.length && old.COGCUpkeeps?.length) {
+    const prior = old.COGCUpkeeps;
+    if (bill[0].DueDate < prior[0].DueDate || (bill[0].DueDate === prior[0].DueDate &&
+        bill.some((r,i) => r.Amount !== prior[i].Amount || r.CurrentAmount < prior[i].CurrentAmount)))
+      return 'billConflict';
+  }
 }
 
 function daily(key, rows, base, previous, now, review) {
@@ -37,6 +66,7 @@ function daily(key, rows, base, previous, now, review) {
     return output;
   }
   const schema = Object.fromEntries(flags.map(k => [k,bool]));
+  Object.assign(review,{missing:0,invalid:0,bills:0,holds:{}});
   const result = base.planets.map((p,i) => {
     const old = previous[i], src = bulk.get(p.PlanetId);
     const time = epoch(src.Timestamp, 'planet');
@@ -46,15 +76,33 @@ function daily(key, rows, base, previous, now, review) {
       review.outOfScope++;
     }
     const next = { PlanetId:p.PlanetId, COGCObservedAt:src.Timestamp, FacilitiesObservedAt:src.Timestamp,
-      COGCPrograms:programs(src.COGCPrograms,'planet'), ...fields(src,'planet',schema),
+      COGCPrograms:distinctPeriods(programs(src.COGCPrograms,'planet')), ...fields(src,'planet',schema),
       ...fields(src,'planet',{CurrentCOGCProgram:string,CurrentCOGCProgramEndTime:string},true) };
-    if (time < Math.max(Date.parse(old.COGCObservedAt), Date.parse(old.FacilitiesObservedAt))) {
+    function hold(reason) {
       review.held++;
-      return old;
+      review.holds[reason] = (review.holds[reason] || 0) + 1;
+      return old.ChamberEvidence !== undefined ? old : {...old,...chamberFields(old,old,[],now)};
     }
-    if (time === Date.parse(old.COGCObservedAt)) check(equal(next,old), 'Planet tie');
-    return next;
+    if (time < Math.max(Date.parse(old.COGCObservedAt), Date.parse(old.FacilitiesObservedAt))) return hold('older');
+    if (time === Date.parse(old.FacilitiesObservedAt)) check(flags.every(k => next[k] === old[k]), 'Planet tie');
+    const bill = projectBill(src.COGCUpkeeps);
+    if (next.HasChamberOfCommerce) {
+      const reason = billConflict(old,bill);
+      if (reason) return hold(reason);
+      if (!bill) review.invalid++;
+      else if (!bill.length) review.missing++;
+      else review.bills++;
+    }
+    if (time === Date.parse(old.COGCObservedAt)) {
+      const reason = conflict(old,next,now);
+      if (reason) return hold(reason);
+    }
+    return {...next,...chamberFields(old,next,bill || [],now)};
   });
+  const chambers = result.filter(p => p.HasChamberOfCommerce).length;
+  const priorBills = previous.filter(p => p.COGCUpkeeps?.length).length;
+  check(review.invalid <= Math.max(1,chambers * 0.05) &&
+    review.bills >= Math.max(chambers * 0.5,priorBills * 0.9), 'Upkeep coverage drop');
   for (const flag of [...flags, 'COGCPrograms']) {
     const count = list => list.filter(p => flag === 'COGCPrograms' ? p[flag].length : p[flag]).length;
     complete(count(result), Math.max(count(previous), count(base.planets)));
