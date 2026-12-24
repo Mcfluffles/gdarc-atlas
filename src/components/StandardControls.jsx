@@ -4,53 +4,54 @@ import UnifiedSearchField from './UnifiedSearchField';
 import { territories, facilities } from '../utils/searchFilters';
 import InfoTooltip from './InfoTooltip';
 import { SearchContext } from '../contexts/SearchContext';
+import { SelectionContext } from '../contexts/SelectionContext';
+import { useMapMode, MAP_MODES, GATEWAY_STRATEGIES } from '../contexts/MapModeContext';
+import { useDataPoints } from '../contexts/DataPointContext';
+import { useCogcOverlay } from '../contexts/CogcOverlayContext';
 
-const StandardControls = () => {
-  const { clearSearch, showAdvanced, setShowAdvanced, filters } = useContext(SearchContext);
-  const restrictions = [
-    filters.territory !== 'all' && territories[filters.territory],
-    ...filters.facilities.map(field => facilities[field])
+export function ActiveTools({ compact = false }) {
+  const { filters, unifiedSearchTerm, resourceThreshold, resourceTypeFilter, isRelativeThreshold, showAdvanced } = useContext(SearchContext);
+  const { isPathfindingEnabled } = useContext(SelectionContext);
+  const { isOverlayVisible } = useDataPoints();
+  const { overlayProgram } = useCogcOverlay();
+  const { activeMode, gatewayData } = useMapMode();
+  const items = activeMode === MAP_MODES.GATEWAY ? [
+    'Gateway', gatewayData.strategy === GATEWAY_STRATEGIES.SINGLE ? 'Single Origin' : 'Dual Origin'
+  ] : [
+    isPathfindingEnabled && 'Pathfinding', isOverlayVisible && 'Data Overlay',
+    overlayProgram !== 'All Programs' && overlayProgram, filters.territory !== 'all' && territories[filters.territory],
+    ...filters.facilities.map(field => facilities[field]),
+    filters.requireAvailablePlots && 'Available', filters.minStars > 0 && filters.minStars + '★',
+    filters.planetType.includes('Fertile') && 'Fertile', filters.cogcProgram.length > 0 && 'COGC',
+    filters.planetType.filter(x => x !== 'Fertile').length !== 2 && 'Planet type',
+    ...['gravity', 'temperature', 'pressure'].filter(key => filters[key].length !== 2),
+    resourceTypeFilter !== 'ALL' && resourceTypeFilter, isRelativeThreshold && 'Relative',
+    resourceThreshold > 0 && (resourceThreshold * 100).toFixed(0) + '%', unifiedSearchTerm
   ].filter(Boolean);
+  if (!compact && showAdvanced) return null;
+  return items.length ? <div role="status" className={compact ? 'compact-only' : 'filter-summary'}>
+    {items.join(' · ')}
+  </div> : null;
+}
 
+export default function StandardControls() {
+  const { clearSearch, showAdvanced, setShowAdvanced } = useContext(SearchContext);
   return (
-    <div className="standard-controls-container" style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-      
-      <div className="std-top-row" style={{ display: 'flex', width: '100%', alignItems: 'flex-end', justifyContent: 'flex-start', flexWrap: 'wrap', gap: '5px' }}>
-        
-        <div className="std-left-group" style={{ display: 'flex', alignItems: 'flex-end', flexWrap: 'wrap', gap: '10px' }}>
-          <button
-            className="filter-toggle"
-            aria-expanded={showAdvanced}
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            style={{ marginBottom: '2px' }}
-          >
-            {showAdvanced ? 'Hide Advanced' : 'Advanced Options'}
-          </button>
-          <BasicFilters />
-        </div>
-
-        <div className="std-right-group" style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', gap: '8px', marginBottom: '2px', marginLeft: '10px' }}>
+    <div className="standard-controls-container">
+      <div className="std-top-row">
+        <div className="std-right-group">
           <UnifiedSearchField />
-          <button className="clear-button" style={{ margin: 0, padding: '5px 10px' }} onClick={clearSearch}>Clear</button>
-          
-          {/* EXCESSIVE COMMENTING: Stripped out the 3px padding-bottom that was artificially hoisting the SVG icon out of horizontal alignment with the Search and Clear buttons, assigning a subtle 1px margin-bottom instead to rest the graphic geometrically flush on the UI baseline. */}
-          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1px' }}>
-             <InfoTooltip />
-          </div>
+          <button className="clear-button" onClick={clearSearch}>Clear</button>
+          <InfoTooltip />
         </div>
-
+        <button className="filter-toggle" aria-expanded={showAdvanced}
+          onClick={() => setShowAdvanced(!showAdvanced)}>
+          {showAdvanced ? 'Hide Advanced' : 'Advanced Options'}
+        </button>
+        <BasicFilters />
       </div>
-
-      {!showAdvanced && restrictions.length > 0 && (
-        <div className="filter-summary" role="status">Filtering by {restrictions.join(' · ')}</div>
-      )}
-      {showAdvanced && (
-        <div className="std-bottom-row" style={{ width: '100%' }}>
-          <AdvancedFilters />
-        </div>
-      )}
+      <ActiveTools />
+      {showAdvanced && <AdvancedFilters />}
     </div>
   );
-};
-
-export default StandardControls;
+}

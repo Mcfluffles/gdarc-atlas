@@ -14,6 +14,11 @@ const snapshots = [
   'planet_data', 'prun_universe_data', 'systemstars', 'graph_data',
   'material_data', 'gateways', 'population_data', 'plots_data',
 ].map(name => '/' + name + '.json');
+const design = [
+  '/gdds/gdds-v1.css',
+  ...['CormorantGaramond400.woff', 'CormorantGaramond700.woff', 'DMSans400.woff',
+    'CormorantGaramond-OFL.txt', 'DMSans-OFL.txt'].map(file => '/gdds/assets/' + file),
+];
 const shield = '/heraldry/ArclightEscutcheon.webp';
 const map = '/PrUn_universe_map_normalized.svg';
 const hashed = /^\/static\/(js|css)\/[\w-]+\.[a-f0-9]{8,}(\.chunk)?\.(js|css)$/;
@@ -51,6 +56,11 @@ async function verify(port, tree) {
 
   const html = (await asset('/', 'text/html', 'gzip', 'healthcheck.railway.app')).toString();
   assert.match(html, /<title>The Grand Ducal Atlas<\/title>/);
+  assert(html.includes('href="/gdds/gdds-v1.css"'));
+  for (const path of design) {
+    const type = { css: 'text/css', woff: 'font/woff', txt: 'text/plain' }[path.split('.').pop()];
+    assert((await asset(path, type)).equals(readFileSync('public' + path)), path);
+  }
   const entries = [...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map(match => match[1]);
   for (const extension of ['.js', '.css']) {
     assert(entries.some(path => path.endsWith(extension)), 'Missing page reference to ' + extension);
@@ -80,9 +90,9 @@ async function verify(port, tree) {
   assert((await asset('/LICENSE.txt', 'text/plain')).equals(readFileSync('LICENSE')));
   await asset(notice, 'text/plain');
   const expected = ['/index.html', '/robots.txt', '/manifest.json', '/asset-manifest.json',
-    '/LICENSE.txt', notice, ...icons, ...bundles, ...snapshots, shield, map];
+    '/LICENSE.txt', notice, ...icons, ...bundles, ...snapshots, shield, map, ...design];
   assert.deepEqual(tree.sort(), expected.sort(), 'Unexpected /srv contents');
-  for (const path of ['/missing.json', '/missing.svg', '/parse_svg.py', '/update_population.py',
+  for (const path of ['/gdds/missing.css', '/gdds/assets/missing.woff', '/missing.json', '/missing.svg', '/parse_svg.py', '/update_population.py',
     '/.env', '/package.json', '/src/App.js', '/total_plots_cache.json', manifest.files['main.js'] + '.map']) {
     const { status, body } = await request(port, path);
     assert.equal(status, 404, path);

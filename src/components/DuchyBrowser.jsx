@@ -163,6 +163,7 @@ export default function DuchyBrowser({ members, special, onFocus, visible, rende
           All duchies
         </button>
         <h2>{system?.Name || 'System details'}</h2>
+        {!member && system?.NaturalId && system.Name !== system.NaturalId && <p>{system.NaturalId}</p>}
         {member && <div className="affiliation">
           <strong style={{ color: member.duchy.color }}>{member.duchy.name}</strong>
           <div>{member.code} · Sector {member.sector}</div>

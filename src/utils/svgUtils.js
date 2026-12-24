@@ -249,6 +249,7 @@ export const drawGatewayHover = (g, systemId, gatewayData, universeData) => {
 };
 
 export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold, selectedCogcProgram, activeMode, gatewayData, universeData, resourceTypeFilter = 'ALL') => {
+  const duration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
   g.selectAll('rect').each(function() {
     const rect = d3.select(this);
     const rawId = rect.attr('id');
@@ -267,7 +268,7 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
             .attr('fill-opacity', 1)
             .attr('stroke-opacity', 1)
             .transition()
-            .duration(200)
+            .duration(duration)
             .attr('width', originalSize.width * 2)
             .attr('height', originalSize.height * 2)
             .attr('x', originalPos.x - originalSize.width / 2)
@@ -277,7 +278,7 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
           if (overlayRect) {
             overlayOriginalSize = { width: +overlayRect.attr('width'), height: +overlayRect.attr('height') };
             overlayOriginalPos = { x: +overlayRect.attr('x'), y: +overlayRect.attr('y') };
-            overlayRect.transition().duration(200)
+            overlayRect.transition().duration(duration)
               .attr('width', overlayOriginalSize.width + originalSize.width)
               .attr('height', overlayOriginalSize.height + originalSize.width)
               .attr('x', overlayOriginalPos.x - originalSize.width / 2)
@@ -338,7 +339,7 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
     }).on('mouseout.system', function(event) {
       if (rect.attr('id') === 'rect1') return;
 
-      rect.transition().duration(200)
+      rect.transition().duration(duration)
         .attr('width', originalSize.width)
         .attr('height', originalSize.height)
         .attr('x', originalPos.x)
@@ -348,7 +349,7 @@ export const addMouseEvents = (g, searchResults, materials, isRelativeThreshold,
       if (rect.property('cogcOverlayRect')) {
         const overlayRect = rect.property('cogcOverlayRect');
         if (overlayOriginalSize) { 
-            overlayRect.transition().duration(200)
+            overlayRect.transition().duration(duration)
             .attr('width', overlayOriginalSize.width)
             .attr('height', overlayOriginalSize.height)
             .attr('x', overlayOriginalPos.x)

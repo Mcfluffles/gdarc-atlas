@@ -25,14 +25,13 @@ const CX_SYSTEMS = [
   'afda9bea7f948f4a066a8882cdfa9055'  // Hubur
 ];
 
-const UniverseMap = React.memo(({ shield }) => {
+const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   const [special, setSpecial] = useState(null);
-  const [collapsed, setCollapsed] = useState(window.innerWidth < 1100);
   const revealMap = () => {
     if (window.matchMedia('(max-width: 1099px), (max-height: 600px)').matches) setCollapsed(true);
   };
   const { planetData, materials, universeData } = useContext(GraphContext);
-  const { highlightSelectedSystem } = useContext(SelectionContext);
+  const { highlightSelectedSystem, selectedSystem, isPathfindingEnabled } = useContext(SelectionContext);
   const { overlayProgram } = useCogcOverlay();
   
   // EXCESSIVE COMMENTING: Inject `filters` array to determine if the CoGC logical toggle is actively narrowing the dataset.
@@ -196,7 +195,22 @@ const UniverseMap = React.memo(({ shield }) => {
       }
   }, [hoveredSystemId, activeMode, gatewayData, universeData]);
 
-  // EXCESSIVE COMMENTING: Extracted boolean to explicitly verify if the logic-filter array contains restrictive bounds.
+  // One non-interactive marker, independent of search, territory rings and routes.
+  useEffect(() => {
+    if (!mapRenderKey || !selectedSystem || isPathfindingEnabled || activeMode !== MAP_MODES.STANDARD) return;
+    const { g } = graphRef.current;
+    const star = g.node().ownerSVGElement.getElementById(selectedSystem);
+    if (!star) return;
+    const box = star.getBBox();
+    // Leave the lower arc open for the native system name.
+    const outline = g.append('path').attr('class', 'selection-ring')
+      .attr('transform', `translate(${box.x + box.width / 2},${box.y + box.height / 2})`)
+      .attr('d', 'M-12 9A15 15 0 1 1 12 9')
+      .attr('pointer-events', 'none').attr('fill', 'none')
+      .attr('vector-effect', 'non-scaling-stroke');
+    return () => { outline.remove(); };
+  }, [mapRenderKey, selectedSystem, isPathfindingEnabled, activeMode]);
+
   const isCogcFilterActive = filters && filters.cogcProgram && filters.cogcProgram.length > 0;
 
   const applyCogcOverlay = useCallback(() => {

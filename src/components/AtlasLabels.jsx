@@ -68,7 +68,7 @@ function draw(group, labels, scale, shield, widths) {
 
 const emptyNames = {};
 
-export default function AtlasLabels({ mapRef, result, shield, showSpecial }) {
+export default function AtlasLabels({ mapRef, result, shield, showSpecial, onVisibility }) {
   const { systemNames = emptyNames, isOverlayVisible } = useDataPoints();
   useLayoutEffect(() => {
     const { g, svg, zoom } = mapRef.current;
@@ -81,7 +81,7 @@ export default function AtlasLabels({ mapRef, result, shield, showSpecial }) {
     const widths = measureLabels(group, entries);
     const obstacles = mapObstacles(g, result.members, systemNames, isOverlayVisible);
     let frame, dirty = true;
-    let extra = [];
+    let extra = [], lastVisibility;
     function update() {
       frame = null;
       const { width, height, left, right, top } = node.getBoundingClientRect();
@@ -107,6 +107,11 @@ export default function AtlasLabels({ mapRef, result, shield, showSpecial }) {
         for (const entry of entries) placeSpecial(labels, entry, geometry, view, occupied, widths[entry.record.id]);
       }
       draw(group, labels, view.scale, shield, widths);
+      const visible = labels.length > 0;
+      if (visible !== lastVisibility) {
+        lastVisibility = visible;
+        onVisibility?.(visible);
+      }
     }
     function schedule() {
       if (frame == null) frame = requestAnimationFrame(update);
@@ -129,6 +134,6 @@ export default function AtlasLabels({ mapRef, result, shield, showSpecial }) {
       if (frame != null) cancelAnimationFrame(frame);
       group.remove();
     };
-  }, [mapRef, result, systemNames, isOverlayVisible, shield, showSpecial]);
+  }, [mapRef, result, systemNames, isOverlayVisible, shield, showSpecial, onVisibility]);
   return null;
 }

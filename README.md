@@ -37,6 +37,23 @@ npm run serve
 The test command includes offline territory validation. The last command
 serves the production build at http://localhost:5000.
 
+## Grand Ducal Design System
+
+The local [GDDS v1 stylesheet](public/gdds/gdds-v1.css) carries the portable
+foundations from `Mcfluffles/gdarc` root `style.css` at
+`068ed63a41856fbe6864f26a5adf439013ea8210`. Update it together with the
+three relative WOFF files and both OFL notices under `public/gdds/assets/`.
+Keep Atlas overrides in `src/` and check any file list changes against
+`.dockerignore` and `scripts/smoke-image.mjs`. The existing Arclight
+escutcheon is a separate heraldry asset. The Atlas has no portal runtime
+dependency.
+
+The open gold arc marks the selected system. The legend reports when
+sector lines are hidden by zoom and when captions lack room. On narrow
+screens use the edge tab for system details or Gateway results. Escape
+dismisses the active panel. [Desktop and phone captures](docs/gdds-05/)
+use the offline College fixture.
+
 ## Production image
 
 From the repository root with Docker and Node 24, run the HTTP checks with

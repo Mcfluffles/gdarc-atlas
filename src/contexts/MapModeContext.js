@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { GraphContext } from './GraphContext';
-import { calculate3DDistance, findClosestSystems, findBestMidpoints } from '../utils/distanceUtils';
+import { calculate3DDistance } from '../utils/distanceUtils';
 import { find_path } from 'dijkstrajs';
 
 export const MAP_MODES = {
@@ -51,14 +51,6 @@ export const MapModeProvider = ({ children }) => {
       return Infinity; 
     }
   }, [graph]);
-
-  // Fetch Existing Gateways
-  useEffect(() => {
-    fetch(`${process.env.PUBLIC_URL}/gateways.json`)
-      .then(response => response.json())
-      .then(data => setExistingGateways(data))
-      .catch(err => console.error("Failed to load existing gateways:", err));
-  }, []);
 
   // Calculation Effect
   useEffect(() => {
@@ -252,14 +244,7 @@ export const MapModeProvider = ({ children }) => {
     return Object.values(pairs);
   }, [universeData, planetData]);
 
-  useEffect(() => {
-    if (!universeData || !planetData || Object.keys(planetData).length === 0) return;
-    fetch(`${process.env.PUBLIC_URL}/gateways.json`)
-      .then(res => res.json())
-      .then(data => setExistingGateways(processGateways(data)))
-      .catch(err => console.error("Gateway fetch error:", err));
-  }, [universeData, planetData, processGateways]);
-
+  // Only request the snapshot once both joins are available. Never publish raw rows.
   useEffect(() => {
     if (!universeData || Object.keys(universeData).length === 0 || 
         !planetData || Object.keys(planetData).length === 0) return;

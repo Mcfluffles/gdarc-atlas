@@ -1,3 +1,4 @@
+import { act } from 'react';
 import DuchyBrowser from './components/DuchyBrowser';
 import { GraphContext } from './contexts/GraphContext';
 import { SelectionContext } from './contexts/SelectionContext';
@@ -123,16 +124,21 @@ test('fitting, pan, route reset and layer preferences survive rerenders and mode
   fireEvent.click(screen.getByText('Full universe'));
   expect(d3.zoomTransform(node).k).toBe(1);
   expect(node.querySelector('.atlas-sector')).toHaveAttribute('display', 'none');
+  expect(screen.getByText('Sector · Hidden at this zoom')).toBeInTheDocument();
   const moved = d3.zoomIdentity.translate(64, 22).scale(5);
-  d3.select(node).call(zoom.transform, moved);
+  act(() => { d3.select(node).call(zoom.transform, moved); });
+  expect(screen.getByText('Sector · On')).toBeInTheDocument();
   toggle('Borders');
   layers(54, 0, 1);
+  expect(screen.getByText('Frontier · Off')).toBeInTheDocument();
   toggle('Shading');
   layers(54, 0, 0);
   toggle('Borders');
   layers(54, 1, 0);
   toggle('Arclight territories');
   layers(0, 0, 0);
+  expect(screen.getByLabelText('Borders')).toBeDisabled();
+  expect(screen.getByText('Sector · Disabled')).toBeInTheDocument();
   toggle('Arclight territories');
   layers(54, 1, 0);
   for (let i = 0; i < 2; i++) {
@@ -457,7 +463,7 @@ describe('duchy navigation', () => {
     const view = render(browse(selected));
     fireEvent.click(button('Explore duchy'));
     await screen.findByText('Active');
-    d3.select(node).call(zoom.transform, d3.zoomIdentity.translate(30, 50).scale(3));
+    act(() => { d3.select(node).call(zoom.transform, d3.zoomIdentity.translate(30, 50).scale(3)); });
     resetGraphState(null, 'STANDARD');
     view.rerender(browse(selected, true));
     fireEvent.click(screen.getByText('Sector SL'));

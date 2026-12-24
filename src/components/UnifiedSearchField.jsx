@@ -169,15 +169,29 @@ const UnifiedSearchField = () => {
     }
   };
 
+  function choose(event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      wrapperRef.current.querySelector('input').focus();
+      event.currentTarget.click();
+    }
+  }
+  function dismiss(event) {
+    if (event.key !== 'Escape' || (!showDropdown && !disambiguationOptions.length)) return;
+    event.preventDefault();
+    wrapperRef.current.querySelector('input').focus();
+    setShowDropdown(false);
+    setDisambiguationOptions([]);
+  }
   return (
-    <div className="unified-search-container" ref={wrapperRef}>
+    <div className="unified-search-container" ref={wrapperRef} onKeyDown={dismiss}>
       <form onSubmit={handleSubmit} style={{ display: 'flex', width: '100%' }}>
         <input
-          type="text"
+          type="text" aria-label="Search systems, resources or companies"
           className="unified-search-input"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
-          placeholder="Search universe, resources, or companies..."
+          placeholder="Search the Atlas"
           onFocus={() => { if (suggestions.length > 0) setShowDropdown(true); }}
         />
         <button type="submit" className="search-button">Search</button>
@@ -186,7 +200,7 @@ const UnifiedSearchField = () => {
       {showDropdown && suggestions.length > 0 && (
         <ul className="search-dropdown">
           {suggestions.map((opt, idx) => (
-            <li key={idx} className="dropdown-item" onClick={() => handleSelect(opt)}>
+            <li key={idx} className="dropdown-item" tabIndex={0} role="button" onKeyDown={choose} onClick={() => handleSelect(opt)}>
               <div>
                 <span className="dropdown-item-text">{opt.text}</span>
                 {opt.label && opt.label !== opt.text && opt.label !== 'Search FIO Database' && (
@@ -209,7 +223,7 @@ const UnifiedSearchField = () => {
             <p style={{fontSize: '13px', color: '#ccc'}}>Multiple exact matches found for "<strong>{inputValue}</strong>". Please clarify your intent:</p>
             <ul>
               {disambiguationOptions.map((opt, i) => (
-                <li key={i} onClick={() => handleSelect(opt)}>
+                <li key={i} tabIndex={0} role="button" onKeyDown={choose} onClick={() => handleSelect(opt)}>
                   <span>{opt.text} <span style={{fontSize: '11px', color: '#aaa', marginLeft:'5px'}}>{opt.label && opt.label !== opt.text ? `(${opt.label})` : ''}</span></span>
                   <span className="cat-badge">{opt.category}</span>
                 </li>
