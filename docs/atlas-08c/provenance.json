@@ -1,0 +1,52 @@
+{
+  "manifestHash": "1935c57cdd0bac6e2918f0ed84da972cc56dded5bc6e5381c723375862688345",
+  "comparisonHash": "c648529d393f019982dbf8b5b12c82f6d324308703762e6bca15298fafc2fc05",
+  "revision": "ab67da96cedc06312f14c1cdddac39a181aed357",
+  "meta": {
+    "url": "https://api.fnar.net/gateway",
+    "status": 200,
+    "attempts": 1,
+    "retrieved": "2026-12-24T05:27:31.677Z",
+    "count": 55,
+    "sha256": "6901e4348de54f8a7c4d29ecdac0a2a6b849a7b572850bd1ed6b849099081e90",
+    "decodedBytes": 129193
+  },
+  "observations": {
+    "min": "2026-02-03T06:32:43.598Z",
+    "max": "2026-12-24T04:45:51.044Z",
+    "buckets": {
+      "future": 0,
+      "through7days": 51,
+      "through30days": 0,
+      "older": 4,
+      "unknown": 0
+    }
+  },
+  "candidateHash": "c11f8328efca6c207f161c0dceec3fcf6a6710a0c1652d795e393e1cd4440a82",
+  "previousHash": "dea184b06f867d2a6db0cbaa2ec8565766839461e38ccc89678711e4c51aa955",
+  "outputHash": "ad27edff49658c645b7df2d7e275bee6128b5f9c50d4c3ae77c15cedc11a5b1f",
+  "before": {
+    "installations": 34,
+    "systems": 20,
+    "directions": 20,
+    "pairs": 10,
+    "unlinked": 14,
+    "unconfirmed": 0,
+    "construction": 9,
+    "upkeep": 3,
+    "impairedPairs": 0
+  },
+  "counts": {
+    "installations": 55,
+    "systems": 30,
+    "directions": 38,
+    "pairs": 19,
+    "unlinked": 17,
+    "unconfirmed": 0,
+    "construction": 9,
+    "upkeep": 5,
+    "impairedPairs": 1
+  },
+  "anomalies": [],
+  "original08BHash": "dea184b06f867d2a6db0cbaa2ec8565766839461e38ccc89678711e4c51aa955"
+}

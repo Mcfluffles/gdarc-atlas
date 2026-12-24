@@ -139,7 +139,7 @@ export function compareLayers({ state, review }, base, now, slice) {
   if (review.regressions.length) layers.population.blockers.push('Newer baseline reports retained');
   if (review.staleReports.length) layers.population.blockers.push('Some latest reports are over 30 days old');
   layers.sites.blockers.push('Inclusive sites are not available plots. Pending game validation.');
-  layers.gateways.blockers.push('MapModeContext skips installations without OutgoingLink. Links do not establish operational availability.');
+  layers.gateways.blockers.push('Review installation evidence separately with atlas:gateways. Links do not establish operational availability.');
   if (review.links.oneWay.length || review.links.contradictions.length || review.links.unknown.length) {
     layers.gateways.blockers.push('Review one-way or inconsistent link evidence.');
   }

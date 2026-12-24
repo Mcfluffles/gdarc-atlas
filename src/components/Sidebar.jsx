@@ -169,7 +169,7 @@ const GatewayLegend = () => (
 
 const systemLabel = system => system.Name === system.NaturalId ? system.Name : system.Name + ' · ' + system.NaturalId;
 
-const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => {
+const Sidebar = ({ networkPanel, members, special, onFocus, isCollapsed, setIsCollapsed }) => {
   const { universeData, planetData, materials, populationData } = useContext(GraphContext);
   const { selectedSystem, selectionRevision, isPathfindingEnabled, highlightSelectedSystem } = useContext(SelectionContext);
   const picker = useRef(null);
@@ -451,7 +451,7 @@ const Sidebar = ({ members, special, onFocus, isCollapsed, setIsCollapsed }) => 
         {isCollapsed ? <><ChevronLeft /><span>{activeMode === MAP_MODES.STANDARD ? 'System details' : 'Gateway results'}</span></> : <ChevronRight />}
       </button>
       <div id="inspector" className="sidebar-content" hidden={isCollapsed}>
-        {activeMode === MAP_MODES.STANDARD ? <>
+        {activeMode === MAP_MODES.STANDARD ? networkPanel || <>
           {!isCollapsed && (
             <label className="system-picker">
               System details

@@ -1,11 +1,11 @@
-import { escapeText } from '../utils/snapshot';
+import { condition } from '../utils/gateways';
 import { useEffect } from 'react';
 import * as d3 from 'd3';
-import { useMapMode } from '../contexts/MapModeContext';
+import { useMapMode, MAP_MODES } from '../contexts/MapModeContext';
 import { colors } from '../config/config';
 
 const GatewayLayer = ({ mapRef, mapRenderKey }) => {
-    const { existingGateways, gatewayData } = useMapMode();
+    const { network, activeMode, gatewayData } = useMapMode();
 
     useEffect(() => {
         if (!mapRef.current || mapRenderKey === 0) return;
@@ -42,7 +42,10 @@ const GatewayLayer = ({ mapRef, mapRenderKey }) => {
         fgGroup.selectAll('*').remove();
 
         // --- 3. Render Existing Gateways into Background ---
-        existingGateways.forEach(pair => {
+        d3.selectAll('.gateway-detail-tooltip').remove();
+        if (activeMode !== MAP_MODES.GATEWAY) return;
+        network?.pairs.forEach(pair => {
+            if (pair.sourceSysId === pair.targetSysId) return;
             const start = getCoords(pair.sourceSysId);
             const end = getCoords(pair.targetSysId);
             
@@ -70,24 +73,12 @@ const GatewayLayer = ({ mapRef, mapRenderKey }) => {
                             .style('left', (event.pageX + 15) + 'px')
                             .style('top', (event.pageY - 10) + 'px');
 
-                        let html = '<div class="gateway-tooltip-container">';
-                        pair.links.forEach(l => {
-                            const isOps = l.OperationalState === 'OPERATIONAL';
-                            const currentJumps = l.CurrentPhaseJumps || 0;
-                            const maxJumps = l.JumpsPerDay || 0;
-                            html += `
-                            <div class="gateway-col">
-                                <div class="gw-title">${escapeText(l.Name)}</div>
-                                <div class="gw-stat" style="color:${isOps ? '#66ff66' : '#ff6666'}">
-                                    ${escapeText(l.OperationalState.replace(/_/g, ' '))}
-                                </div>
-                                <div class="gw-info">Volume: T${l.MaxShipVolume || 1}</div>
-                                <div class="gw-info">Cost: ${l.UsageAmount || 0} ${escapeText(l.UsageCurrency || '')}</div>
-                                <div class="gw-info">Jumps (24h): ${currentJumps} / ${maxJumps}</div>
-                            </div>`;
-                        });
-                        html += '</div>';
-                        tooltip.html(html);
+                        for (const end of pair.links) {
+                            tooltip.append('div').attr('class', 'gw-title').text(end.NaturalId + ' · ' + end.Name);
+                            tooltip.append('div').text('Established · ' + condition(end.OperationalState));
+                            if (end.JumpsPerDay != null) tooltip.append('div').text(end.JumpsPerDay + ' jumps/day');
+                            if (end.MaxShipVolume != null) tooltip.append('div').text('Max ship volume ' + end.MaxShipVolume + ' m³');
+                        }
                     })
                     .on('mouseout', () => d3.selectAll('.gateway-detail-tooltip').remove());
             }
@@ -129,7 +120,7 @@ const GatewayLayer = ({ mapRef, mapRenderKey }) => {
             });
         }
 
-    }, [existingGateways, gatewayData.plannedGateways, mapRenderKey, mapRef]);
+    }, [network, activeMode, gatewayData.plannedGateways, mapRenderKey, mapRef]);
 
     return null;
 };
