@@ -5,6 +5,18 @@ This [Grand Duchy of Arclight](https://gdarc.space/) fork of
 adds a political layer to the Prosperous Universe game map. The original map
 is copyright © 2024 Taiyi-94 and distributed under the [MIT License](LICENSE).
 
+## Optional automatic snapshots (08E)
+
+The web image starts with packaged data. **Data status** shows retrieval
+times, layer sources and the last refresh outcome. With an optional private
+worker, validated Gateways can refresh hourly and program, facility and
+workforce observations daily. The browser checks on load, resume and every
+15 minutes while visible. On failure it retains the last verified set or
+the packaged data. The worker and proxy are off by default.
+
+See the [Railway runbook, offline demonstration, COGC findings and screenshots](docs/atlas-08e/).
+Run `node --test tests/snapshots/*.test.mjs` in addition to the checks below.
+
 ## Run and check locally
 
 Use Node 24 and npm 11 (tested with 24.22.3 and 11.19.1).
@@ -237,7 +249,7 @@ npm run atlas:prepare -- --from .atlas-review/fresh08b --out .atlas-review/ready
 
 Eight inclusive site counts exceed capacity. Leave Available and both plot
 files untouched. 08B held the 34 bundled Gateways for the separate 08C review above. Keep all 894 ordinary pairs.
-Snapshot updates remain manual.
+Changes to the bundled files still require manual review.
 
 For data-only rollback on a clean recovery branch, restore exactly the reviewed
 files and commit the result. For a complete rollback revert the PR merge commit
@@ -348,7 +360,7 @@ COGC Type, StartTime and EndTime map to ProgramType, StartEpochMs and EndEpochMs
 Keep the reported current field, complete intervals and active intervals
 (start inclusive, end exclusive) separate. The minimum-date sentinel means no
 stated end. The 08A report compares the historical second-newest rule on both
-histories for diagnostics. See 08B for the current resolver.
+histories for diagnostics. See 08E for the current resolver.
 
 Workforce follows `public/update_population.py`. For each tier, floor the
 nonnegative previous population times the unemployment rate, then add the
@@ -382,8 +394,8 @@ link, Clear, Pathfinding and Gateway mode.
 
 The Node 24 builder uses the lockfile. Keep the public file list in
 `.dockerignore` and the smoke check in sync when adding runtime assets.
-Caddy serves the built files over HTTP on `PORT` (default 8080). Only hashed
-bundles receive immutable caching. Rebuild to publish updated snapshots.
+Caddy serves the built files over HTTP on `PORT` (default 8080). Hashed bundles and digest-addressed releases receive immutable caching.
+Rebuild to change packaged files. See 08E for runtime releases.
 
 ### Railway release after merge
 
@@ -426,7 +438,7 @@ verified members.
   for Veyra (EL-179g). The refresh also includes HM-301b and OF-185b.
 
 Every selected facility must be present on the same planet as the deposit
-or company base. Facility flags come from the bundled planet snapshots and
+or company base. Facility flags come from the selected planet snapshot and
 can change. Matching cards show the snapshot date when available. The
 filters add no network requests. **Clear** resets the query, territory and
 facility choices and removes search highlights. Other filters retain
@@ -636,16 +648,12 @@ with features including:
 Perfect for players looking to plan their interstellar trade routes or for those curious about the vast 
 Prosperous Universe game world. Contributions welcome!
 
-### Updating the PRUN data:
+### Updating the Atlas data
 
-* Replace `public/prun_universe_data.json` with the contents from the FIO endpoint: https://rest.fnar.net/systemstars
-* Replace `public/planet_data.json` with the contents of: https://rest.fnar.net/planet/allplanets/full
-* `public/systemstars.json` is an edited version of `prun_universe_data` that has star luminosity - this is manually added, the data is in FIO for individual stars, like https://rest.fnar.net/systemstars/star/HM-223. This is not expected to change very often therefore this file can remain static unless new systems are added to the game.
-* At the moment the PrUn_Universe_map svg files need to be hand edited in inkscape with new data.
-* For `public/gateways.json`, follow the reviewed Gateway-only release procedure above.
-* `public/population_data.json` - Server side script which regularly calls "https://rest.fnar.net/csv/infrastructure/allreports" and saves only the last, relevant entry and saves it to the population_data.json
-* Run the python script  `parse_svg.py` to extract positions in the SVG into `graph_data.json`
-
+The 08A–08C workflows above govern changes to packaged data. Preserve
+the curated star enrichment, aliases, graph and SVG. Runtime releases only
+cover Gateways, planet program and facility evidence, and workforce. See
+the [08E operator guide](docs/atlas-08e/) for validation and recovery.
 
 ### Tech Stack:
 
