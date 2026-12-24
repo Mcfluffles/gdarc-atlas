@@ -1,4 +1,4 @@
-import { compatibility, digest, layers, requireValid, validateLayer } from './releases.js';
+import { unpackLayer, compatibility, digest, layers, requireValid, validateLayer } from './releases.js';
 
 const hex = /^[a-f0-9]{64}$/;
 async function read(name, limit, signal, expected) {
@@ -59,10 +59,11 @@ export function session(base, commit) {
         }
         const body = await read(ref.digest,16*1024**2,controller.signal,ref.digest);
         requireValid(body.key === key && body.schema === 1 && body.layer === name);
-        const result = validateLayer(name,body.data,base,m.issued);
+        const data = unpackLayer(body);
+        const result = validateLayer(name,data,base,ref.fetched);
         requireValid(result.oldest === ref.oldest && result.newest === ref.newest);
         if (result.network) for (const g of result.network.entries) g.RetrievedAt = new Date(ref.fetched).toISOString();
-        next[name] = { ...result, data:body.data };
+        next[name] = { ...result, data };
       }
       if (!stopped) { last = next; commit(next); }
     } catch {

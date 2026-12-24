@@ -1,3 +1,4 @@
+import { chamberFields, projectBill } from '../../src/utils/chambers.js';
 import { isDeepStrictEqual as equal } from 'node:util';
 import { determinePlanetTier } from '../../src/utils/planetTier.js';
 import { formerNames, freshness, resolveCogc } from '../../src/utils/snapshot.js';
@@ -64,7 +65,7 @@ export function convert(data, state, now) {
   const summary = { layers: {}, aliases: [], holds: [], tiersVerified: 0 };
   const allowed = {
     systems: ['Name'], stars: [], categories: [], materials: [],
-    planets: ['PlanetName', 'COGCPrograms', ...Object.keys(environment)]
+    planets: ['PlanetName', 'COGCPrograms', 'COGCUpkeeps', ...Object.keys(environment)]
   };
   for (const layer of Object.keys(keys)) {
     const d = diff(layer, before[layer], state[layer], false);
@@ -113,6 +114,12 @@ export function convert(data, state, now) {
     delete out.CurrentCOGCProgram;
     delete out.CurrentCOGCProgramEndTime;
     Object.assign(out, fields(src, code, { CurrentCOGCProgram: string, CurrentCOGCProgramEndTime: string }, true));
+    if ('COGCUpkeeps' in src || 'COGCUpkeeps' in row) {
+      delete out.COGCUpkeeps;
+      delete out.ChamberEvidence;
+      delete out.UpkeepSeenAt;
+      Object.assign(out,chamberFields(row,out,projectBill(src.COGCUpkeeps) || [],now));
+    }
     return renamed(out, code, 'PlanetName', src, summary.aliases);
   });
   const worlds = new Map(planets.map(p => [p.PlanetNaturalId, p]));

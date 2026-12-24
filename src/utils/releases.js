@@ -1,4 +1,5 @@
 /* global globalThis */
+import { projectBill, explicit } from './chambers.js';
 // The worker and the browser enforce the same publication boundary.
 import { gatewayNetwork } from './gateways.js';
 
@@ -73,7 +74,8 @@ export function validateLayer(key, rows, base, now) {
     requireValid(Array.isArray(rows) && rows.length === base.planets.length);
     rows.forEach((p,i) => {
       const old = base.planets[i];
-      keysOnly(p, planetKeys);
+      keysOnly(p, [...planetKeys,...extension]);
+      validateChamber(p,now);
       requireValid(p.PlanetId === old.PlanetId && flags.every(k => typeof p[k] === 'boolean'));
       for (const field of ['COGCObservedAt','FacilitiesObservedAt']) {
         requireValid(validTime(p[field]));
@@ -108,4 +110,53 @@ export function validateLayer(key, rows, base, now) {
   }
   requireValid(newest > 0);
   return { oldest, newest, network };
+}
+
+// 08E readers validate only data. Keep its exact schema in the same hashed
+// file, with an optional versioned extension joined exclusively by PlanetId.
+const extension = ['COGCUpkeeps','UpkeepSeenAt','ChamberEvidence'];
+export function packLayer(key,layer,data) {
+  const body = {schema:1,key,layer,data};
+  if (layer === 'planets') {
+    body.data = data.map(programFields);
+    body.chambers = {version:1,rows:data.filter(p => p.HasChamberOfCommerce)
+      .map(p => pick(p,['PlanetId',...extension]))};
+  }
+  return body;
+}
+
+export function unpackLayer(body) {
+  if (!Object.hasOwn(body,'chambers')) {
+    if (body.layer === 'planets') body.data.forEach(p => keysOnly(p,planetKeys));
+    return body.data;
+  }
+  const { chambers, data } = body;
+  keysOnly(chambers,['version','rows']);
+  requireValid(body.layer === 'planets' && chambers.version === 1 && Array.isArray(chambers.rows));
+  const rows = new Map(chambers.rows.map(r => [r.PlanetId,r]));
+  requireValid(rows.size === chambers.rows.length && rows.size === data.filter(p => p.HasChamberOfCommerce).length);
+  return data.map(p => {
+    keysOnly(p,planetKeys);
+    if (!p.HasChamberOfCommerce) return p;
+    const row = rows.get(p.PlanetId);
+    keysOnly(row,['PlanetId',...extension]);
+    requireValid(extension.every(k => Object.hasOwn(row,k)));
+    return {...p,...row};
+  });
+}
+
+function validateChamber(p,now) {
+  if (!extension.some(k => Object.hasOwn(p,k))) return;
+  const bill = projectBill(p.COGCUpkeeps);
+  const receipt = ms => natural(ms) && ms > 0 && ms <= now;
+  requireValid(p.HasChamberOfCommerce && bill && JSON.stringify(bill) === JSON.stringify(p.COGCUpkeeps));
+  requireValid(bill.length ? receipt(p.UpkeepSeenAt) : p.UpkeepSeenAt === null);
+  const e = p.ChamberEvidence;
+  if (e === null) return requireValid(!explicit(p.CurrentCOGCProgram));
+  keysOnly(e,['type','end','start','until','seen','source']);
+  const date = ms => natural(ms) && ms <= 8640000000000000;
+  requireValid(token(e.type) && explicit(e.type) && (!explicit(p.CurrentCOGCProgram) || e.type === p.CurrentCOGCProgram) &&
+    (e.end === null || date(e.end)) && (e.source === 'Legacy' ? e.seen === null : e.source === 'FNAR' && receipt(e.seen)) &&
+    ((e.start === null && e.until === null) || (date(e.start) && date(e.until) && e.start < e.until &&
+      (e.seen === null || (e.start <= e.seen && e.seen < e.until)))));
 }

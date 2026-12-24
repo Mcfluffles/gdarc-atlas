@@ -1,3 +1,4 @@
+import { projectBill } from '../../src/utils/chambers.js';
 import { resolveCogc } from '../../src/utils/snapshot.js';
 import {
   bool, by, check, date, environment, epoch, fields, fraction, gateway, index, integer, list, number,
@@ -113,7 +114,10 @@ function cogc(row, id, now, review, old) {
     JSON.stringify(p) !== JSON.stringify(history[i - 1]))) issues.push('overlap');
   if (legacy !== reported) issues.push('second-newest consumer disagrees');
   if (issues.length) review.cogc.push({ id, issues, reported, legacy, active });
-  return { ...current, COGCPrograms: history, ActiveIntervals: active };
+  const bill = projectBill(row.COGCUpkeeps);
+  if (!bill) review.cogc.push({ id, issues:['Invalid upkeep'] });
+  return { ...current, COGCPrograms: history, ActiveIntervals: active,
+    ...(row.HasChamberOfCommerce && ('COGCUpkeeps' in row || old?.COGCUpkeeps) ? {COGCUpkeeps:bill || []} : {}) };
 }
 
 function worlds(rows, base, state, review, now) {

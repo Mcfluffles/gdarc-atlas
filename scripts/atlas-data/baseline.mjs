@@ -1,3 +1,4 @@
+import { projectBill } from '../../src/utils/chambers.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -90,6 +91,7 @@ export function baseline(data) {
       ...fields(p, id, { PlanetId: string, PlanetNaturalId: string, PlanetName: string, SystemId: string, ...environment, Timestamp: stamp }),
       Resources: resources(p.Resources, id, materials, true),
       BuildRequirements: requirements(p.BuildRequirements, id, materials),
+      ...(p.HasChamberOfCommerce && 'COGCUpkeeps' in p ? {COGCUpkeeps:projectBill(p.COGCUpkeeps) || []} : {}),
       COGCPrograms: programs(p.COGCPrograms, id, true)
     });
   }
