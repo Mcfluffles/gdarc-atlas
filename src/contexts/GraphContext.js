@@ -1,12 +1,13 @@
-import React, { createContext, useState, useEffect, useCallback } from 'react';
-import { findShortestPath as findShortestPathUtil, highlightPath} from '../utils/graphUtils';
+import React, { createContext, useState, useEffect } from 'react';
 
 export const GraphContext = createContext();
 
 export const GraphProvider = ({ children }) => {
+  const [graphError, setGraphError] = useState(false);
   const [graph, setGraph] = useState({ nodes: {}, edges: [] });
   const [materials, setMaterials] = useState({});
   const [selectedSystems, setSelectedSystems] = useState([]);
+  const [locationsFailed, setLocationsFailed] = useState(false);
   const [planetData, setPlanetData] = useState({});
   const [universeData, setUniverseData] = useState({});
   const [populationData, setPopulationData] = useState({});
@@ -14,12 +15,16 @@ export const GraphProvider = ({ children }) => {
   useEffect(() => {
     console.log('Fetching graph data');
     fetch(`${process.env.PUBLIC_URL}/graph_data.json`)
-      .then(response => response.json())
+      .then(response => {
+        if (!response.ok) throw Error('Graph unavailable');
+        return response.json();
+      })
       .then(data => {
+        if (!data.systems || !Array.isArray(data.edges)) throw Error('Invalid graph');
         setGraph(data);
       })
       .catch(error => {
-        console.error('Error fetching graph data:', error);
+        setGraphError(true);
       });
 
     fetch(`${process.env.PUBLIC_URL}/material_data.json`)
@@ -45,6 +50,7 @@ export const GraphProvider = ({ children }) => {
         setUniverseData(groupedUniverseData);
       })
       .catch(error => {
+        setLocationsFailed(true);
         console.error('Error fetching universe data:', error);
       });
 
@@ -63,6 +69,7 @@ export const GraphProvider = ({ children }) => {
         setPlanetData(groupedPlanetData);
       })
       .catch(error => {
+        setLocationsFailed(true);
         console.error('Error fetching planet data:', error);
       });
 
@@ -78,11 +85,6 @@ export const GraphProvider = ({ children }) => {
 
   }, []);
 
-  const findShortestPath = useCallback((system1, system2) => {
-    findShortestPathUtil(graph, system1, system2, highlightPath);
-  }, [graph]);
-
-
   return (
     <GraphContext.Provider
       value={{
@@ -92,7 +94,8 @@ export const GraphProvider = ({ children }) => {
         setMaterials,
         selectedSystems,
         setSelectedSystems,
-        findShortestPath,
+        graphError,
+        locationsFailed,
         planetData,
         universeData,
         populationData

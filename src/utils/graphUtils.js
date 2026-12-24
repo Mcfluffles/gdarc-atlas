@@ -4,7 +4,7 @@ import { colors } from '../config/config';
 import { calculate3DDistance, getDistanceColor } from './distanceUtils';
 import { MAP_MODES, GATEWAY_STRATEGIES } from '../contexts/MapModeContext';
 
-export const findShortestPath = (graph, system1, system2, highlightPath) => {
+export const findShortestPath = (graph, system1, system2) => {
   if (system1 === 'rect1' || system2 === 'rect1') {
     console.error('Invalid system selection for pathfinding:', system1, system2);
     return;
@@ -19,13 +19,15 @@ export const findShortestPath = (graph, system1, system2, highlightPath) => {
   });
 
   try {
-    const path = find_path(graphNodes, system1, system2);
-    console.log('Found Path:', path)
-    highlightPath(path, system2);
-  } catch (error) {
-    console.error('Error finding path:', error);
+    return find_path(graphNodes, system1, system2);
+  } catch {
+    return null;
   }
 };
+
+const lanes = svg => svg.selectAll('path[id^="path"]').filter(function() {
+  return /^path-?[0-9a-f]{32}-[0-9a-f]{32}$/.test(this.id);
+});
 
 export const resetGraphState = (nextSelectedSystem, activeMode, gatewayData, universeData) => {
   const svg = d3.select('#map-container svg');
@@ -60,7 +62,7 @@ export const resetGraphState = (nextSelectedSystem, activeMode, gatewayData, uni
   });
 
   // The illustration assigns IDs to jump lanes. Political paths have none.
-  svg.selectAll('path[id]').each(function() {
+  lanes(svg).each(function() {
     d3.select(this)
       .attr('stroke', colors.resetPathStroke)
       .attr('stroke-width', colors.resetPathStrokeWidth);
@@ -146,63 +148,23 @@ export const renderGatewayVisuals = (svg, gatewayData, universeData) => {
     });
 };
 
-export const highlightPath = (path, systemSelected) => {
-  resetGraphState(systemSelected, 'STANDARD', null, null); 
-
-  path.forEach(system => {
-    const systemNode = d3.select(`#${CSS.escape(system)}`);
-    if (!systemNode.classed('search-highlight')) {
-      systemNode
-        .attr('fill', colors.systemFill)
-        .attr('stroke', colors.systemStroke);
-    }
-  });
-
-  for (let i = 0; i < path.length - 1; i++) {
-    const start = path[i];
-    const end = path[i + 1];
-
-    d3.selectAll(`path[id*="${start}"][id*="${end}"], path[id*="${end}"][id*="${start}"]`)
-      .attr('stroke', colors.pathStroke)
-      .attr('stroke-width', colors.pathStrokeWidth);
+// Only ordinary legs own lane strokes. A crossing can share both endpoints with a lane.
+export function highlightPath(systems, legs) {
+  const svg = d3.select('#map-container svg');
+  const ids = new Set();
+  for (const { from, to, pair } of legs) {
+    if (pair) continue;
+    ids.add('path' + from + '-' + to);
+    ids.add('path' + to + '-' + from);
   }
-
-  if (path.length >= 2) {
-    const startSystem = path[0];
-    const endSystem = path[path.length - 1];
-    highlightSelectedSystem(null, startSystem, [startSystem, endSystem]);
-    highlightSelectedSystem(null, endSystem, [startSystem, endSystem]);
-  }
-};
-
-export const highlightSelectedSystem = (prevSelectedSystem, nextSelectedSystem, pathfindingSelection, isPathfindingEnabled) => {
-  if (pathfindingSelection.length < 2 && isPathfindingEnabled) {
-    resetGraphState(nextSelectedSystem, 'STANDARD', null, null);
-  }
-
-  if (prevSelectedSystem && !pathfindingSelection.includes(prevSelectedSystem)) {
-    const prevSystemNode = d3.select(`#${CSS.escape(prevSelectedSystem)}`);
-    if (!prevSystemNode.empty() && !prevSystemNode.classed('search-highlight')) {
-      prevSystemNode
-        .attr('fill', colors.resetSystemFill)
-        .attr('fill-opacity', colors.resetSystemFillOpacity)
-        .attr('stroke', colors.resetSystemStroke)
-        .attr('stroke-width', colors.resetSystemStrokeWidth);
-        
-        const savedRx = prevSystemNode.attr('data-original-rx');
-        const savedRy = prevSystemNode.attr('data-original-ry');
-        if (savedRx !== null) prevSystemNode.attr('rx', savedRx === 'null' ? null : savedRx);
-        if (savedRy !== null) prevSystemNode.attr('ry', savedRy === 'null' ? null : savedRy);
+  lanes(svg).filter(function() { return ids.has(this.id.replace('path-', 'path')); })
+    .attr('stroke', colors.pathStroke)
+    .attr('stroke-width', colors.pathStrokeWidth);
+  for (const system of systems) {
+    const node = svg.select('#' + CSS.escape(system));
+    if (!node.empty() && !node.classed('search-highlight')) {
+      node.attr('fill', colors.systemFill).attr('stroke', colors.systemStroke);
+      if (system === systems[0] || system === systems.at(-1)) node.attr('stroke-width', colors.systemStrokeWidth);
     }
   }
-
-  if (nextSelectedSystem) {
-    const nextSystemNode = d3.select(`#${CSS.escape(nextSelectedSystem)}`);
-    if (!nextSystemNode.empty() && !nextSystemNode.classed('search-highlight')) {
-      nextSystemNode
-        .attr('fill', colors.systemFill)
-        .attr('stroke', colors.systemStroke)
-        .attr('stroke-width', colors.systemStrokeWidth);
-    }
-  }
-};
+}

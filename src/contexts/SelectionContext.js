@@ -1,83 +1,47 @@
-import React, { createContext, useState, useCallback, useContext } from 'react';
-import { highlightSelectedSystem as highlightSelectedSystemUtil } from '../utils/graphUtils';
-import { GraphContext } from '../contexts/GraphContext';
+import React, { createContext, useCallback, useReducer } from 'react';
 
 export const SelectionContext = createContext();
 
-export const SelectionProvider = ({ children }) => {
-  const [isPathfindingEnabled, setIsPathfindingEnabled] = useState(false);
-  const [selectedSystem, setSelectedSystem] = useState(null);
-  const [selectionRevision, setSelectionRevision] = useState(0);
-  const [pathfindingSelection, setPathfindingSelection] = useState([]);
+const initial = {
+  isPathfindingEnabled: false, selectedSystem: null, selectionRevision: 0,
+  pathfindingSelection: [], comparing: false, volume: '', conventionalFirst: false
+};
 
-  const { findShortestPath } = useContext(GraphContext);
-
-  const togglePathfinding = useCallback(() => {
-  setIsPathfindingEnabled(prev => {
-    if (prev) {
-      // If turning off pathfinding, reset the graph state
-      highlightSelectedSystemUtil(null, null, [], prev);
+function select(state, action) {
+  const endpoints = state.pathfindingSelection;
+  switch (action.type) {
+    case 'toggle':
+      return { ...initial, isPathfindingEnabled: !state.isPathfindingEnabled, selectionRevision: state.selectionRevision };
+    case 'compare':
+      return { ...state, comparing: !state.comparing, conventionalFirst: false };
+    case 'volume':
+      return { ...state, volume: action.value, conventionalFirst: false };
+    case 'itinerary':
+      return { ...state, conventionalFirst: action.value };
+    case 'clear':
+      return { ...state, selectedSystem: null, pathfindingSelection: [], conventionalFirst: false };
+    case 'reverse':
+      return endpoints.length === 2 ? { ...state, pathfindingSelection: [...endpoints].reverse(), selectedSystem: endpoints[0] } : state;
+    case 'pick': {
+      const next = state.isPathfindingEnabled ? (endpoints.length === 2 ? [] : [...endpoints]) : [];
+      if (state.isPathfindingEnabled) next.push(action.id);
+      return { ...state, selectedSystem: action.id, selectionRevision: state.selectionRevision + 1,
+        pathfindingSelection: next, conventionalFirst: false };
     }
-    return !prev;
-  });
-  setPathfindingSelection([]); // Reset selection when toggling
-}, []);
-
-const highlightSelectedSystem = useCallback((nextSelectedSystem) => {
-  // An explicit re-selection of the same star also exits a duchy profile.
-  setSelectionRevision(n => n + 1);
-  if (isPathfindingEnabled) {
-    setPathfindingSelection(prev => {
-      let newSelection;
-      if (prev.length === 2) {
-        // Reset selection if it already has two entries
-        newSelection = [nextSelectedSystem];
-      } else {
-        // Add new selection, keeping at most 2 entries
-        newSelection = [...prev, nextSelectedSystem].slice(-2);
-      }
-
-      // Always update selectedSystem
-      setSelectedSystem(prevSelectedSystem => {
-        if (newSelection.length === 1) {
-          highlightSelectedSystemUtil(prevSelectedSystem, nextSelectedSystem, newSelection, isPathfindingEnabled);
-        }
-        return nextSelectedSystem;
-      });
-      // If we now have 2 systems selected, find the shortest path
-        if (newSelection.length === 2) {
-          findShortestPath(newSelection[0], newSelection[1]);
-        }
-      return newSelection;
-    });
-  } else {
-    // Behavior when pathfinding is disabled
-    setSelectedSystem(prevSelectedSystem => {
-      highlightSelectedSystemUtil(prevSelectedSystem, nextSelectedSystem, [], isPathfindingEnabled);
-      return nextSelectedSystem;
-    });
+    case 'replace': {
+      const next = [...endpoints];
+      next[action.index] = action.id;
+      return { ...state, selectedSystem: next.at(-1), pathfindingSelection: next, conventionalFirst: false };
+    }
+    default: return state;
   }
-}, [isPathfindingEnabled, findShortestPath]);
+}
 
-
-
-
-
-
-
-
-  return (
-    <SelectionContext.Provider
-      value={{
-        isPathfindingEnabled,
-        togglePathfinding,
-        selectedSystem,
-        selectionRevision,
-        pathfindingSelection,
-        highlightSelectedSystem
-      }}
-    >
-      {children}
-    </SelectionContext.Provider>
-  );
+export const SelectionProvider = ({ children }) => {
+  const [state, dispatch] = useReducer(select, initial);
+  const highlightSelectedSystem = useCallback(id => dispatch({ type: 'pick', id }), []);
+  const togglePathfinding = useCallback(() => dispatch({ type: 'toggle' }), []);
+  return <SelectionContext.Provider value={{ ...state, dispatch, togglePathfinding, highlightSelectedSystem }}>
+    {children}
+  </SelectionContext.Provider>;
 };

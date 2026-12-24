@@ -169,7 +169,7 @@ const GatewayLegend = () => (
 
 const systemLabel = system => system.Name === system.NaturalId ? system.Name : system.Name + ' · ' + system.NaturalId;
 
-const Sidebar = ({ networkPanel, members, special, onFocus, isCollapsed, setIsCollapsed }) => {
+const Sidebar = ({ panelTitle = "System details", networkPanel, members, special, onFocus, isCollapsed, setIsCollapsed }) => {
   const { universeData, planetData, materials, populationData } = useContext(GraphContext);
   const { selectedSystem, selectionRevision, isPathfindingEnabled, highlightSelectedSystem } = useContext(SelectionContext);
   const picker = useRef(null);
@@ -447,8 +447,8 @@ const Sidebar = ({ networkPanel, members, special, onFocus, isCollapsed, setIsCo
 
   return (
     <div className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
-      <button aria-label={activeMode === MAP_MODES.STANDARD ? "System details" : "Gateway results"} aria-controls="inspector" aria-expanded={!isCollapsed} className="toggle-btn" onClick={toggleSidebar}>
-        {isCollapsed ? <><ChevronLeft /><span>{activeMode === MAP_MODES.STANDARD ? 'System details' : 'Gateway results'}</span></> : <ChevronRight />}
+      <button aria-label={activeMode === MAP_MODES.STANDARD ? panelTitle : "Gateway results"} aria-controls="inspector" aria-expanded={!isCollapsed} className="toggle-btn" onClick={toggleSidebar}>
+        {isCollapsed ? <><ChevronLeft /><span>{activeMode === MAP_MODES.STANDARD ? panelTitle : 'Gateway results'}</span></> : <ChevronRight />}
       </button>
       <div id="inspector" className="sidebar-content" hidden={isCollapsed}>
         {activeMode === MAP_MODES.STANDARD ? networkPanel || <>
