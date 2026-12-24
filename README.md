@@ -179,12 +179,14 @@ git restore --source=ab67da96cedc06312f14c1cdddac39a181aed357 -- public/gateways
 ## Reviewed refresh (08B)
 
 The [review record](docs/atlas-08b/provenance.json) identifies the frozen live
-inspection and four output hashes. The map continues to use bundled files.
+inspection and four output hashes. Bundled files remain the fallback.
 The comparison still reports historical second-newest disagreements for audit.
 No reader uses that rule. The shared resolver evaluates half-open UTC intervals
 at the current time. A unique named interval needs a matching reported type
-and end to qualify. Missing, conflicting, scheduled or expired evidence cannot
-satisfy an active program filter. No Program needs an active null/inactive
+and end to qualify by default. **Include schedule-only programs** (08E)
+also accepts a named window with a chamber, no reported type and no real
+end. A dashed overlay and the planet disclosure mark unconfirmed operation.
+Partial reports, conflicts, future and expired windows remain excluded. No Program needs an active null/inactive
 interval with corroborating current evidence. All Programs tests chamber
 presence. The inspector explains exclusions. The clock advances locally at
 boundaries and on resume.

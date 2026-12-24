@@ -1,4 +1,4 @@
-import { matchesCogc, resolveCogc, cogcLabel, freshness } from '../utils/snapshot';
+import { matchesCogc, resolveCogc, cogcSummary, cogcLabel, freshness } from '../utils/snapshot';
 import React, { useState, useContext, useMemo, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { facilities, hasFacilities, planetCode } from '../utils/searchFilters';
@@ -202,7 +202,7 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
 
   const isCardHighlighted = (planet, match) => {
     if (match && (match.type !== 'material' || filters.facilities.length)) return true;
-    return overlayProgram && !filters.cogcProgram?.length && matchesCogc(planet, selectedProgramValue, now);
+    return overlayProgram && !filters.cogcProgram?.length && matchesCogc(planet, selectedProgramValue, now, filters.includeSchedule);
   };
 
   const isConditionAbnormal = (condition, value) => {
@@ -262,7 +262,7 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
     return (
       <>
         {sortedPlanets && sortedPlanets.map((planet) => {
-          const activeCogc = planet.HasChamberOfCommerce && resolveCogc(planet, now);
+          const activeCogc = (planet.HasChamberOfCommerce || planet.COGCPrograms?.length) && resolveCogc(planet, now);
           const match = searchResults.find(result =>
             result.systemId === selectedSystem && planetCode(result) === planet.PlanetNaturalId);
           const shouldHighlightCard = isCardHighlighted(planet, match);
@@ -290,7 +290,10 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
                   <WorkforceIcon now={now} planetId={planet.PlanetNaturalId} populationData={populationData} />
                 )}
               </h3>
-              {activeCogc && <div className="cogc-detail">COGC · {cogcLabel(activeCogc)}</div>}
+              {activeCogc && <details className={'cogc-detail ' + activeCogc.status}>
+                <summary>COGC · {cogcSummary(activeCogc)}</summary>
+                {cogcLabel(activeCogc)}
+              </details>}
               {matchedFacilities && <div className="facility-match">
                 <strong>{filters.facilities.map(field => facilities[field]).join(' · ')}</strong>
                 {date && <div>Snapshot <time dateTime={date}>{date}</time></div>}

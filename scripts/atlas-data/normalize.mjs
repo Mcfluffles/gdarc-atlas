@@ -1,3 +1,4 @@
+import { resolveCogc } from '../../src/utils/snapshot.js';
 import {
   bool, by, check, date, environment, epoch, fields, fraction, gateway, index, integer, list, number,
   positive, programs, record, requirements, resources, string, systemFields, tiers, unique
@@ -97,7 +98,7 @@ function cogc(row, id, now, review, old) {
   const reported = current.CurrentCOGCProgram;
   const end = current.CurrentCOGCProgramEndTime;
   // FNAR uses the .NET minimum date when it has no stated end.
-  const endMs = end == null || /^0001-01-01T00:00:00(?:\.0+)?Z?$/.test(end) ? null : epoch(end, id);
+  if (end != null && !/^0001-01-01T00:00:00(?:\.0+)?Z?$/.test(end)) epoch(end, id);
   const active = history.filter(p => p.StartEpochMs <= now && now < p.EndEpochMs);
   const legacy = (history.at(-2) ?? history.at(-1))?.ProgramType ?? null;
   if (reported != null) review.currentCount++;
@@ -106,11 +107,10 @@ function cogc(row, id, now, review, old) {
     if (before !== reported) review.consumerDifferences.push({ id, before, reported });
   }
   const issues = [];
-  if (history.some((p, i) => i && p.StartEpochMs < history[i - 1].EndEpochMs)) issues.push('overlap');
-  if (reported === undefined) issues.push('no current field');
-  else if (reported !== (active[0]?.ProgramType ?? null) || active.length > 1) issues.push('current/history mismatch');
-  if (reported === null && endMs !== null && endMs > now) issues.push('current missing with future end');
-  if (reported && (!endMs || endMs !== active[0]?.EndEpochMs || endMs <= now)) issues.push('current end mismatch');
+  const { status, reason } = resolveCogc({ ...current, COGCPrograms: history, HasChamberOfCommerce: row.HasChamberOfCommerce }, now);
+  if (status === 'uncertain' || status === 'unverified' || status === 'schedule') issues.push(reason);
+  if (history.some((p, i) => i && p.StartEpochMs < history[i - 1].EndEpochMs &&
+    JSON.stringify(p) !== JSON.stringify(history[i - 1]))) issues.push('overlap');
   if (legacy !== reported) issues.push('second-newest consumer disagrees');
   if (issues.length) review.cogc.push({ id, issues, reported, legacy, active });
   return { ...current, COGCPrograms: history, ActiveIntervals: active };

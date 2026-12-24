@@ -59,6 +59,7 @@ const StarFilter = ({ activeValue, onChange }) => (
 );
 
 const CogcFilter = ({ active, program, onToggle, onProgramChange }) => {
+  const { filters, updateFilters } = useContext(SearchContext);
   const { setOverlayProgram } = useCogcOverlay();
 
   const handleProgramChange = (value) => {
@@ -93,6 +94,12 @@ const CogcFilter = ({ active, program, onToggle, onProgramChange }) => {
           ))}
         </select>
       </div>
+      <label className="schedule-option">
+        <input type="checkbox" checked={!!filters.includeSchedule}
+          onChange={e => updateFilters({ ...filters, includeSchedule: e.target.checked })} />
+        Include schedule-only programs
+      </label>
+      {filters.includeSchedule && <small className="schedule-option">Dashed overlay · operation unconfirmed</small>}
     </div>
   );
 };

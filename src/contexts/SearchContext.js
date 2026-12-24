@@ -103,7 +103,7 @@ export const SearchProvider = ({ children }) => {
       const targetPlanetId = planetCode(result);
       const planet = planetData[result.systemId]?.find(p => p.PlanetNaturalId === targetPlanetId);
       if (!planet || !hasFacilities(planet, filters.facilities)) return false;
-      if (filters.cogcProgram.length && !filters.cogcProgram.some(program => matchesCogc(planet, program, now))) return false;
+      if (filters.cogcProgram.length && !filters.cogcProgram.some(program => matchesCogc(planet, program, now, filters.includeSchedule))) return false;
       if (result.type === 'company_base') return true;
 
       if (result.type === 'material') {

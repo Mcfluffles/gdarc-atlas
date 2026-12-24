@@ -34,6 +34,10 @@ export function resolveCogc(planet, now) {
   let next, past;
   for (const row of planet.COGCPrograms || []) {
     const { StartEpochMs: start, EndEpochMs: end, ProgramType: type } = row;
+    if (![start, end].every(v => Number.isSafeInteger(v) && Math.abs(v) <= 8640000000000000) || start >= end ||
+        (type !== null && (typeof type !== 'string' || !type.trim()))) {
+      return { status: 'uncertain', reason: 'Invalid interval' };
+    }
     if (end <= now) {
       if (!past || past.EndEpochMs < end) past = row;
     } else if (start > now) {
@@ -52,10 +56,12 @@ export function resolveCogc(planet, now) {
       if (current === 'INACTIVE' || current === null) return result('inactive', 'No active program');
       return current === undefined ? result('unknown', 'Missing current report') : result('uncertain', 'Type mismatch');
     }
-    if (current === undefined) return result('unverified', 'Missing current report');
+    if (planet.HasChamberOfCommerce === false) return result('uncertain', 'No chamber reported');
+    if (planet.HasChamberOfCommerce !== true) return result('unverified', 'Missing chamber evidence');
+    if (current == null) return end === null ? result('schedule', 'From schedule') : result('unverified', 'Missing current type');
+    if (current === 'INACTIVE') return result('uncertain', 'Reported inactive');
     if (current !== interval.ProgramType) return result('uncertain', 'Type mismatch');
     if (end === null) return result('unverified', 'Missing reported end');
-    if (planet.HasChamberOfCommerce === false) return result('uncertain', 'No chamber reported');
     return result('confirmed', 'Matching current report');
   }
   if (end > now) return result('uncertain', 'No matching interval');
@@ -64,14 +70,23 @@ export function resolveCogc(planet, now) {
   return result('unknown', 'Insufficient evidence');
 }
 
-export function matchesCogc(planet, program, now) {
+export function matchesCogc(planet, program, now, includeSchedule = false) {
   if (!planet.HasChamberOfCommerce) return false;
   if (program === 'ALL') return true;
   const r = resolveCogc(planet, now);
-  return program === null ? r.status === 'inactive' : r.status === 'confirmed' && r.evidence.ProgramType === program;
+  return program === null ? r.status === 'inactive' : (r.status === 'confirmed' || (includeSchedule && r.status === 'schedule')) && r.evidence.ProgramType === program;
+}
+
+export function cogcSummary({ status, reason, evidence }) {
+  const type = (evidence?.ProgramType || '').replace(/^ADVERTISING_/, '').replace(/_/g, ' ').toLowerCase();
+  const name = type.charAt(0).toUpperCase() + type.slice(1);
+  if (status === 'schedule' || status === 'confirmed') return name + (status === 'schedule' ? ' · From schedule' : ' · Confirmed');
+  return reason;
 }
 
 export function cogcLabel({ status, reason, evidence }) {
+  if (status === 'schedule') return cogcSummary({ status, evidence }) + ' · Current operation unconfirmed · ' +
+    [evidence.StartEpochMs, evidence.EndEpochMs].map(ms => new Date(ms).toISOString()).join(' – ') + ' UTC';
   const date = ms => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
   const label = ['inactive', 'scheduled', 'expired'].includes(status) ? reason :
     status[0].toUpperCase() + status.slice(1) + (status === 'confirmed' ? '' : ' · ' + reason);

@@ -100,7 +100,7 @@ test('half-open UTC evidence is independent of order, duplicates and list positi
   const none = { ...row, CurrentCOGCProgram: null, CurrentCOGCProgramEndTime: '0001-01-01T00:00:00' };
   assert.equal(resolveCogc({ ...none, COGCPrograms: [] }, now).status, 'unknown');
   assert.ok(matchesCogc({ ...none, COGCPrograms: [{ ...active, ProgramType: null }] }, null, now));
-  for (const patch of [none, { CurrentCOGCProgram: 'B' }, { CurrentCOGCProgramEndTime: new Date(now + 501).toISOString() },
+  for (const patch of [ { CurrentCOGCProgram: 'B' }, { CurrentCOGCProgramEndTime: new Date(now + 501).toISOString() },
     { COGCPrograms: [active, { ...active, StartEpochMs: now - 1 }] }]) {
     const world = { ...row, ...patch };
     assert.equal(resolveCogc(world, now).status, 'uncertain');
@@ -163,4 +163,27 @@ test('protected layers still match the reviewed pre-refresh digests', () => {
     if (!Object.values(targets).some(name => path === 'public/' + name)) assert.equal(hash(readFileSync(path)), digest, path);
   }
   assert.equal(hash(readFileSync('public/PrUn_universe_map_normalized.svg')), svgHash);
+});
+
+test('Gallus schedule is neither a verified operation nor a competing report', () => {
+  const start = Date.parse('2026-12-18T22:08:37.842Z'), end = Date.parse('2026-12-25T22:08:37.842Z');
+  const t = Date.parse('2026-12-24T04:48:56Z'), type = 'ADVERTISING_CONSTRUCTION';
+  const interval = { ProgramType: type, StartEpochMs: start, EndEpochMs: end };
+  const row = { PlanetNaturalId: 'AM-783b', HasChamberOfCommerce: true, COGCPrograms: [interval, interval],
+    CurrentCOGCProgram: null, CurrentCOGCProgramEndTime: '0001-01-01T00:00:00' };
+  for (const time of [start - 1, start, start + 1, t, end - 1, end, end + 1]) {
+    const inside = start <= time && time < end;
+    assert.equal(resolveCogc(row, time).status, inside ? 'schedule' : time < start ? 'scheduled' : 'expired');
+    assert.equal(matchesCogc(row, type, time), false);
+    assert.equal(matchesCogc(row, type, time, true), inside);
+    assert.equal(matchesCogc(row, null, time, true), false);
+  }
+  assert.equal(resolveCogc({ HasChamberOfCommerce: true, COGCPrograms: [interval] }, t).status, 'schedule');
+  for (const patch of [{ CurrentCOGCProgram: 'OTHER' }, { CurrentCOGCProgram: 'INACTIVE' },
+    { CurrentCOGCProgramEndTime: new Date(end + 1).toISOString() }, { HasChamberOfCommerce: false },
+    { CurrentCOGCProgramEndTime: 'bad' }, { COGCPrograms: [interval, { ...interval, StartEpochMs: start + 1 }] }]) {
+    assert.equal(resolveCogc({ ...row, ...patch }, t).status, 'uncertain');
+    assert.equal(matchesCogc({ ...row, ...patch }, type, t, true), false);
+  }
+  assert.equal(resolveCogc({ ...row, CurrentCOGCProgramEndTime: new Date(end).toISOString() }, t).status, 'unverified');
 });

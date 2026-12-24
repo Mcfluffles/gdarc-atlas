@@ -187,12 +187,12 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
           activeMode,
           gatewayData,
           universeData,
-          resourceTypeFilter, now, planetData
+          resourceTypeFilter, now, planetData, filters.includeSchedule
       );
       attachClickEvents(graphRef.current.g);
       return clearHover;
     }
-  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter, now, planetData]);
+  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter, now, planetData, filters.includeSchedule]);
 
   useEffect(() => {
     if (!graphRef.current || !universeData) return;
@@ -253,7 +253,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
       const systemId = d3.select(this).attr('id');
       const planets = planetData[systemId];
 
-      if (planets?.some(planet => matchesCogc(planet, selectedProgramValue, now))) {
+      if (planets?.some(planet => matchesCogc(planet, selectedProgramValue, now, filters.includeSchedule))) {
         rect.classed('cogc-overlay', true);
         const x = parseFloat(rect.attr('x'));
         const y = parseFloat(rect.attr('y'));
@@ -265,6 +265,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
 
         const overlayRect = g.append('rect')
           .attr('class', 'cogc-overlay-rect')
+          .attr('stroke-dasharray', planets.some(p => matchesCogc(p, selectedProgramValue, now)) ? null : '4 3')
           .attr('x', x - scaleUp/2)
           .attr('y', y - scaleUp/2)
           .attr('width', width + scaleUp)
@@ -280,7 +281,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
         rect.property('cogcOverlayRect', null);
       }
     });
-  }, [overlayProgram, planetData, selectedProgramValue, isCogcFilterActive, now]); // EXCESSIVE COMMENTING: Bound the exclusivity boolean into the dependency array.
+  }, [overlayProgram, planetData, selectedProgramValue, isCogcFilterActive, now, filters.includeSchedule]); // EXCESSIVE COMMENTING: Bound the exclusivity boolean into the dependency array.
 
   useEffect(() => {
     applyCogcOverlay();
