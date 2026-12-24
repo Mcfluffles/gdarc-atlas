@@ -229,3 +229,36 @@
 .gateway-inspector dd { margin: 0; font-variant-numeric: tabular-nums; }
 .gateway-inspector summary { cursor: pointer; padding-block: 10px; }
 .gateway-inspector :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.network-arc.route-arc { stroke: #63e4dd; stroke-width: 4; opacity: 1; }
+.route-arrow {
+  pointer-events: none; fill: none; stroke: white; stroke-width: 3;
+  vector-effect: non-scaling-stroke; filter: drop-shadow(0 1px 2px #001023);
+}
+.route-panel { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.route-panel h2, .route-panel h3 { margin: 8px 0; font: bold 24px var(--gd-display); color: var(--gold); }
+.route-panel p, .route-panel small { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+.route-panel label { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; margin-top: 6px; }
+.route-panel :is(select, input) { width: 100%; min-width: 0; }
+.route-panel input[aria-invalid=true] { border-color: #ff9987; }
+.route-actions, .route-choices { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; margin: 8px 0; }
+.route-choices button, .route-total { display: grid; text-align: left; padding: 8px; gap: 3px; font-size: 13px; }
+.route-choices button[aria-pressed=true], .route-total { background: #203957; border: 1px solid var(--gold); }
+.route-panel strong { font-size: 16px; color: var(--gold); }
+.route-panel small { display: block; margin: 0; }
+.fit-route { width: 100%; margin: 6px 0; }
+.itinerary { padding-left: 22px; margin: 6px 0; }
+.itinerary li { padding: 4px 0 4px 6px; }
+.itinerary li::marker { color: var(--gold); }
+.route-crossing { padding: 8px 10px; margin-bottom: 8px; background: #102e40; border-left: 3px solid #63e4dd; }
+.route-crossing strong { color: #83eee7; }
+.route-site { margin: 6px 0; }
+.route-site span { display: block; }
+
+@media (min-width: 1100px) {
+  .route-choices button { padding: 6px; }
+  .route-choices button span { font-size: 12px; }
+  .route-choices button small { font-size: 12px; }
+  .route-panel label { margin-top: 4px; }
+  .route-panel h2 { margin-top: 0; }
+}

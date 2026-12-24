@@ -1,4 +1,5 @@
-import { NetworkTools, NetworkLayer, GatewayInspector, focusGateways } from './GatewayNetwork';
+import { RouteComparison, useRoutes } from './RouteComparison';
+import { NetworkTools, NetworkLayer, GatewayInspector, focusSystems } from './GatewayNetwork';
 import { matchesCogc } from '../utils/snapshot';
 import React, { useEffect, useContext, useRef, useCallback, useState } from 'react';
 import Sidebar from './Sidebar';
@@ -11,7 +12,7 @@ import { SelectionContext } from '../contexts/SelectionContext';
 import { useCogcOverlay } from '../contexts/CogcOverlayContext';
 import { useMapMode, MAP_MODES, GATEWAY_STRATEGIES } from '../contexts/MapModeContext';
 import { addMouseEvents, drawGatewayHover } from '../utils/svgUtils'; 
-import { resetGraphState, renderGatewayVisuals } from '../utils/graphUtils';
+import { highlightPath, resetGraphState, renderGatewayVisuals } from '../utils/graphUtils';
 import { calculate3DDistance } from '../utils/distanceUtils';
 import { cogcPrograms } from '../constants/cogcPrograms';
 import { SearchContext } from '../contexts/SearchContext';
@@ -33,7 +34,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
     if (window.matchMedia('(max-width: 1099px), (max-height: 600px)').matches) setCollapsed(true);
   };
   const { planetData, materials, universeData } = useContext(GraphContext);
-  const { highlightSelectedSystem, selectedSystem, isPathfindingEnabled } = useContext(SelectionContext);
+  const { highlightSelectedSystem, selectedSystem, isPathfindingEnabled, comparing, dispatch, pathfindingSelection } = useContext(SelectionContext);
   const { overlayProgram } = useCogcOverlay();
   
   // EXCESSIVE COMMENTING: Inject `filters` array to determine if the CoGC logical toggle is actively narrowing the dataset.
@@ -41,6 +42,8 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   
   const { activeMode, network, networkFailed, gatewayData, setOriginById, addPlannedGateway, resetSelection, hoveredSystemId, getFtlDistance } = useMapMode();
 
+  const routes = useRoutes();
+  const route = routes.selected;
   const [showNetwork, setShowNetwork] = useState(false);
   const [showLines, setShowLines] = useState(true);
   const [inspecting, setInspecting] = useState(false);
@@ -195,12 +198,14 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
     if (!graphRef.current || !universeData) return;
     const { svg } = graphRef.current;
 
+    resetGraphState(null, MAP_MODES.STANDARD);
     if (activeMode === MAP_MODES.GATEWAY) {
         renderGatewayVisuals(svg, gatewayData, universeData);
     } else {
-        resetGraphState(null, activeMode, null, null);
+        const endpoints = isPathfindingEnabled ? pathfindingSelection : selectedSystem ? [selectedSystem] : [];
+        highlightPath(route?.systems || endpoints, route?.legs || []);
     }
-  }, [mapRenderKey, activeMode, gatewayData, universeData]);
+  }, [mapRenderKey, activeMode, gatewayData, universeData, isPathfindingEnabled, selectedSystem, pathfindingSelection, route, searchResults]);
 
   useEffect(() => {
       if (activeMode === MAP_MODES.GATEWAY && graphRef.current) {
@@ -285,22 +290,36 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
     <div className="map-column">
       <Territories shield={shield} mapRef={graphRef} mapRenderKey={mapRenderKey}
         standard={activeMode === MAP_MODES.STANDARD} onMembers={setMembers} onSpecial={setSpecial} onCamera={revealMap}>
+        {isPathfindingEnabled && <>
+          <label><input type="checkbox" checked={comparing} onChange={() => {
+            setInspecting(false);
+            setFacility(null);
+            if (!comparing) setCollapsed(false);
+            dispatch({ type: 'compare' });
+          }} /> Compare Gateway routes</label>
+          {comparing && <button onClick={() => { setInspecting(false); setFacility(null); setCollapsed(false); }}>Itinerary</button>}
+          {!comparing && <span>{routes.problem || (routes.distance === null ? 'No conventional route' : 'Shortest distance')}</span>}
+        </>}
         <NetworkTools network={network} failed={networkFailed} enabled={showNetwork} lines={showLines}
           toggle={setShowNetwork} toggleLines={setShowLines} browse={() => openGateway(null)} />
       </Territories>
       <div className="map-row">
         <div id="map-container">
           <DataPointOverlay mapRef={graphRef} mapRenderKey={mapRenderKey} />
-          {visible && network && <NetworkLayer mapRef={graphRef} mapRenderKey={mapRenderKey}
-            network={network} lines={showLines} selected={facility} open={openGateway} />}
+          {activeMode === MAP_MODES.STANDARD && network && (visible || route?.crossings > 0) && <NetworkLayer mapRef={graphRef} mapRenderKey={mapRenderKey}
+            network={network} markers={visible} lines={visible && showLines} route={comparing ? route : null} selected={facility} open={openGateway} />}
           <GatewayLayer mapRef={graphRef} mapRenderKey={mapRenderKey} />
         </div>
-        <Sidebar networkPanel={visible && inspecting && network &&
+        <Sidebar panelTitle={visible && inspecting ? 'Gateway inspector' : comparing ? 'Route details' : 'System details'}
+          networkPanel={visible && inspecting && network ?
           <GatewayInspector network={network} selected={facility} open={openGateway} query={query} setQuery={setQuery}
             close={() => { setInspecting(false); setFacility(null); }}
             focus={entries => {
               revealMap();
-              focusGateways(graphRef.current, entries);
+              focusSystems(graphRef.current, entries.map(entry => entry.system.SystemId));
+            }} /> : comparing && <RouteComparison routes={routes} focus={ids => {
+              revealMap();
+              focusSystems(graphRef.current, ids);
             }} />} special={special} onFocus={entry => {
           revealMap();
           fit(graphRef.current, entry);

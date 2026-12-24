@@ -54,17 +54,56 @@ screens use the edge tab for system details or Gateway results. Escape
 dismisses the active panel. [Desktop and phone captures](docs/gdds-05/)
 use the offline College fixture.
 
+## Compare Gateway routes (08D)
+
+Open **Advanced Options → Pathfinding**. Pick two stars or use the system
+picker. The default still minimizes the sum of ordinary lane distances.
+Turn on **Compare Gateway routes** before or after picking the endpoints.
+The Origin and Destination lists also work with a keyboard. Turn comparison
+off to restore the distance route between the current endpoints.
+
+- **Conventional** minimizes ordinary jumps. **Gateways allowed** minimizes
+  total jumps and breaks ties with fewer crossings. Each lane and each crossing
+  costs one jump. Transfers within a system add no jumps.
+- Savings compare those two minima. A tie shows one ordinary itinerary.
+  If only the assisted route exists, savings are undefined. Conventional
+  travel remains available while the network loads or if it fails.
+- Select a result to read the steps and highlight it. Follow gold ordinary
+  lanes and teal arrows for crossings. Check the exact boarding and arrival
+  codes, especially when changing facilities within a system. The selected
+  crossings stay visible independently of the network controls.
+- **Show route on map** fits the trip. On a phone, reopen **Itinerary** for
+  the steps. **Reverse trip** recalculates in the other direction.
+  **Clear route** removes both endpoints.
+
+The comparison uses the same reviewed FNAR snapshot and resolver as the
+inspector. Only confirmed reciprocal pairs between distinct graph systems
+with two operational installations and no unresolved issues are eligible.
+The inspector still shows impaired connections. An observation older than
+30 days is marked stale and remains eligible if the evidence supports it.
+Verify availability in game. Access, remaining daily slots, fares, time and
+fuel use cannot be inferred from this comparison.
+
+Leave **Ship volume** blank to skip fit checks. A positive finite volume in
+m³ applies a conservative filter. Both ends must report valid positive limits
+at least as large as the ship. The itinerary shows the lower limit.
+
+**Gateway Mode** is separate. Single Origin and Dual Origin still use
+ordinary FTL distances for hypothetical construction. They hide comparison
+marks during planning. Planned sites never enter the routing graph.
+
+See the [08D examples and screenshots](docs/atlas-08d/).
+
 ## Gateway network and reviewed releases (08C)
 
-Turn on **Gateway network** in the ordinary map. **Connections** hides just
-the arcs. Open **Network key** for the snapshot date and counts. Tap a gold
+Turn on **Gateway network** in the ordinary map. **Connections** toggles
+the network arcs independently of a highlighted itinerary. Open **Network key** for the snapshot date and counts. Tap a gold
 ring or open **Installations** and search by installation, planet or system.
 Choose an installation at that host, inspect the reported partner, or fit
 the pair on the map. Escape returns to the list, then to system details.
 On phones the map action closes the drawer. Reopen it with the edge tab.
 **Advanced Options → Gateway Mode** temporarily hides this layer for Single
 Origin and Dual Origin planning. Clearing a plan leaves the snapshot intact.
-Pathfinding always uses ordinary lanes.
 
 The [08C record and screenshots](docs/atlas-08c/) document the reviewed
 release. One row in public/gateways.json represents one GatewayId.
@@ -196,7 +235,7 @@ npm run atlas:prepare -- --from .atlas-review/fresh08b --out .atlas-review/ready
 
 Eight inclusive site counts exceed capacity. Leave Available and both plot
 files untouched. 08B held the 34 bundled Gateways for the separate 08C review above. Keep all 894 ordinary pairs.
-No scheduling or Gateway routing is enabled.
+Snapshot updates remain manual.
 
 For data-only rollback on a clean recovery branch, restore exactly the reviewed
 files and commit the result. For a complete rollback revert the PR merge commit

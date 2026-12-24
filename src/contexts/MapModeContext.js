@@ -17,7 +17,7 @@ export const GATEWAY_STRATEGIES = {
 const MapModeContext = createContext();
 
 export const MapModeProvider = ({ children }) => {
-  const { universeData, planetData, graph } = useContext(GraphContext); 
+  const { universeData, planetData, graph, locationsFailed } = useContext(GraphContext);
 
   const [activeMode, setActiveMode] = useState(MAP_MODES.STANDARD);
   const [network, setNetwork] = useState(null);
@@ -242,7 +242,7 @@ export const MapModeProvider = ({ children }) => {
     <MapModeContext.Provider value={{
       activeMode,
       toggleMode,
-      network, networkFailed,
+      network, networkFailed: networkFailed || locationsFailed,
       gatewayData,
       candidateList,
       setGatewayData,

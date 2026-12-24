@@ -36,9 +36,9 @@ function anchor(g, id) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, radius: 42 };
 }
 
-export function focusGateways(map, entries) {
+export function focusSystems(map, ids) {
   if (!map) return;
-  const members = entries.map(entry => anchor(map.g, entry.system.SystemId)).filter(Boolean);
+  const members = ids.map(id => anchor(map.g, id)).filter(Boolean);
   if (members.length) fit(map, { members });
 }
 
@@ -62,7 +62,7 @@ function curve(a, b, offset, stars) {
   return 'M' + a.x + ',' + a.y + ' Q' + cx + ',' + cy + ' ' + b.x + ',' + b.y;
 }
 
-export function NetworkLayer({ mapRef, mapRenderKey, network, selected, lines, open }) {
+export function NetworkLayer({ mapRef, mapRenderKey, network, selected, lines, open, route, markers = true }) {
   useEffect(() => {
     if (!mapRenderKey || !mapRef.current) return;
     const { svg, g, zoom } = mapRef.current;
@@ -74,16 +74,29 @@ export function NetworkLayer({ mapRef, mapRenderKey, network, selected, lines, o
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     });
     const chosen = selected?.status === 'Established' ? selected : null;
-    for (const pair of lines ? network.pairs : []) {
+    const traversals = new Map(route?.legs.filter(leg => leg.pair).map(leg => [leg.pair, leg]));
+    for (const pair of network.pairs) {
+      const leg = traversals.get(pair);
+      if (!lines && !leg) continue;
       const a = points.get(pair.sourceSysId), b = points.get(pair.targetSysId);
       if (!a || !b || a === b) continue;
-      arcs.append('path').attr('class', 'network-arc')
+      const arc = arcs.append('path').attr('class', 'network-arc').classed('route-arc', !!leg)
         .classed('warning', pair.warning).classed('chosen', pair.links.includes(chosen))
-        .classed('dim', !!chosen && !pair.links.includes(chosen))
+        .classed('dim', !leg && (!!route || (!!chosen && !pair.links.includes(chosen))))
         .attr('d', curve(a, b, pair.offset, stars));
+      if (leg) {
+        const path = arc.node();
+        const middle = path.getTotalLength() / 2;
+        const point = path.getPointAtLength(middle);
+        const ahead = path.getPointAtLength(middle + (leg.from === pair.sourceSysId ? 1 : -1));
+        const angle = Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180 / Math.PI;
+        layer.append('g')
+          .attr('transform', 'translate(' + point.x + ',' + point.y + ') rotate(' + angle + ')')
+          .append('path').attr('class', 'route-arrow').attr('d', 'M-6,-7 L4,0 L-6,7');
+      }
     }
     const rings = [];
-    for (const [id, entries] of network.bySystem) {
+    for (const [id, entries] of markers ? network.bySystem : []) {
       const point = points.get(id);
       if (!point) continue;
       const linked = entries.some(g => g.status === 'Established');
@@ -106,7 +119,7 @@ export function NetworkLayer({ mapRef, mapRenderKey, network, selected, lines, o
     // Touch browsers can retarget a narrow SVG stroke to a nearby lane.
     // Resolve the actual hit before zoom handles the gesture. Leave drags and pinches alone.
     let tap;
-    svg.on('touchstart.network', event => {
+    if (markers) svg.on('touchstart.network', event => {
       tap = null;
       if (event.touches.length !== 1) return;
       const { clientX: x, clientY: y } = event.touches[0];
@@ -128,6 +141,7 @@ export function NetworkLayer({ mapRef, mapRenderKey, network, selected, lines, o
       const scale = Math.min(node.clientWidth / box.width, node.clientHeight / box.height) * zoomTransform(node).k;
       if (!(scale > 0) || scale === lastScale) return;
       lastScale = scale;
+      layer.selectAll('.route-arrow').attr('transform', 'scale(' + 1 / scale + ')');
       const radius = Math.max(7 / scale, 12 + 4 / scale);
       for (const marker of rings) {
         marker.selectAll('circle').attr('r', radius);
@@ -139,7 +153,7 @@ export function NetworkLayer({ mapRef, mapRenderKey, network, selected, lines, o
     const observer = new ResizeObserver(resize);
     observer.observe(svg.node());
     return () => { observer.disconnect(); svg.on('.network', null); arcs.remove(); zoom.on('zoom.network', null); layer.remove(); };
-  }, [mapRef, mapRenderKey, network, selected, lines, open]);
+  }, [mapRef, mapRenderKey, network, selected, lines, open, route, markers]);
   return null;
 }
 
