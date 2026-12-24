@@ -109,7 +109,7 @@ function cogc(row, id, now, review, old) {
   }
   const issues = [];
   const { status, reason } = resolveCogc({ ...current, COGCPrograms: history, HasChamberOfCommerce: row.HasChamberOfCommerce }, now);
-  if (status === 'uncertain' || status === 'unverified' || status === 'schedule') issues.push(reason);
+  if (status === 'uncertain') issues.push(reason);
   if (history.some((p, i) => i && p.StartEpochMs < history[i - 1].EndEpochMs &&
     JSON.stringify(p) !== JSON.stringify(history[i - 1]))) issues.push('overlap');
   if (legacy !== reported) issues.push('second-newest consumer disagrees');
