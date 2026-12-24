@@ -13,13 +13,14 @@ export function ActiveTools({ compact = false }) {
   const { filters, unifiedSearchTerm, resourceThreshold, resourceTypeFilter, isRelativeThreshold, showAdvanced } = useContext(SearchContext);
   const { isPathfindingEnabled } = useContext(SelectionContext);
   const { isOverlayVisible } = useDataPoints();
-  const { overlayProgram } = useCogcOverlay();
+  const { overlayProgram, mode } = useCogcOverlay();
   const { activeMode, gatewayData } = useMapMode();
   const items = activeMode === MAP_MODES.GATEWAY ? [
     'Gateway', gatewayData.strategy === GATEWAY_STRATEGIES.SINGLE ? 'Single Origin' : 'Dual Origin'
   ] : [
     isPathfindingEnabled && 'Pathfinding', isOverlayVisible && 'Data Overlay',
-    overlayProgram !== 'All Programs' && overlayProgram, filters.territory !== 'all' && territories[filters.territory],
+    mode === 'upkeep' && 'COGC upkeep', (mode === 'program' || filters.cogcProgram.length > 0) && overlayProgram,
+    ...filters.upkeep, filters.staleOnly && 'Stale only', filters.territory !== 'all' && territories[filters.territory],
     ...filters.facilities.map(field => facilities[field]),
     filters.requireAvailablePlots && 'Available', filters.minStars > 0 && filters.minStars + '★',
     filters.planetType.includes('Fertile') && 'Fertile', filters.cogcProgram.length > 0 && 'COGC',

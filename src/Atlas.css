@@ -274,3 +274,37 @@
   .data-status section { padding: 4px 8px; }
   .data-status span:last-child { color: var(--gold); }
 }
+
+.upkeep-controls { display: grid; grid-template-columns: auto auto; gap: 0 8px; align-items: start; }
+.upkeep-controls h4 { grid-column: 1/-1; }
+.upkeep-controls summary, .cogc-detail summary { color: var(--gold); padding: 7px 0; cursor: pointer; }
+.upkeep-controls details > div { display: grid; grid-template-columns: auto auto; gap: 5px 10px; }
+.upkeep-controls label { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.upkeep-controls input { accent-color: var(--gold); width: 16px; height: 16px; }
+.chamber-key {
+  display: flex; flex-wrap: wrap; gap: 5px 14px; align-items: baseline;
+  font-size: 12px; color: var(--muted); padding: 5px 0;
+}
+.chamber-key strong, .cogc-detail strong { color: var(--gold); font-size: 14px; }
+.chamber-key b { font: bold 15px Arial,sans-serif; }
+.chamber-key small { font-size: inherit; }
+.upkeep-layer { pointer-events: none; }
+.upkeep-badge { transform: scale(var(--marker-scale)); }
+.upkeep-badge text { font: bold 13px Arial,sans-serif; paint-order: stroke; stroke: var(--gd-midnight); stroke-width: 3px; }
+.cogc-detail { background: var(--gd-midnight); border-left: 2px solid var(--gold); padding: 6px 9px 1px; }
+.cogc-detail summary span { display: block; color: var(--muted); }
+.cogc-detail details[open] { padding-bottom: 6px; }
+.cogc-detail table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+.cogc-detail th, .cogc-detail td { padding: 3px 2px; border-bottom: 1px solid var(--line); }
+.cogc-detail th:first-child { text-align: left; }
+.cogc-detail td { color: var(--gd-surface); }
+@media (max-width: 1099px), (max-height:600px) {
+  .upkeep-controls { display:block; }
+  .upkeep-controls summary, .upkeep-controls label { padding: 10px 0; }
+  .chamber-key { justify-content: center; }
+}
+@media (min-width:1100px) and (min-height:601px) {
+  .sidebar:has(.cogc-detail) { flex-shrink: 0; }
+}
+.cogc-detail time { white-space: nowrap; }
+.cogc-detail table th { overflow-wrap: normal; }

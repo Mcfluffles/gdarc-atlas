@@ -1,4 +1,4 @@
-import { matchesCogc, resolveCogc, cogcSummary, cogcLabel, freshness } from '../utils/snapshot';
+import { cogcLabel, freshness } from '../utils/snapshot';
 import React, { useState, useContext, useMemo, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { facilities, hasFacilities, planetCode } from '../utils/searchFilters';
@@ -9,7 +9,7 @@ import { SearchContext } from '../contexts/SearchContext';
 import { SelectionContext } from '../contexts/SelectionContext';
 import { useCogcOverlay } from '../contexts/CogcOverlayContext';
 import { useMapMode, MAP_MODES, GATEWAY_STRATEGIES } from '../contexts/MapModeContext';
-import { cogcPrograms } from '../constants/cogcPrograms';
+import { ChamberCard } from './Chambers';
 import { phaseMultiplier } from '../constants/phaseMultiplier';
 import { colors } from '../config/config';
 
@@ -182,12 +182,9 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
     lastSelection.current = selectionRevision;
     if (selectedSystem && !isPathfindingEnabled) setIsCollapsed(false);
   }, [selectedSystem, selectionRevision, isPathfindingEnabled, setIsCollapsed]);
-  const { now, searchMaterial, searchResults, isRelativeThreshold, isCompanySearch, filters } = useContext(SearchContext);
+  const { now, chambers, searchMaterial, searchResults, isRelativeThreshold, isCompanySearch, filters } = useContext(SearchContext);
   const { activeMode, gatewayData, removePlannedGateway, candidateList, addPlannedGateway, addDualRoute, setHoveredSystemId } = useMapMode();
-  const { overlayProgram } = useCogcOverlay();
-  
-  const selectedProgramValue = cogcPrograms.find(program => program.display === overlayProgram)?.value;
-
+  const { mode, matches, systems:chamberSystems } = useCogcOverlay();
   const toggleSidebar = () => setIsCollapsed(!isCollapsed);
 
   var materialsMap = [];
@@ -201,8 +198,9 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
   // --- Logic Helpers ---
 
   const isCardHighlighted = (planet, match) => {
+    if (mode !== "off") return matches.has(planet.PlanetNaturalId);
     if (match && (match.type !== 'material' || filters.facilities.length)) return true;
-    return overlayProgram && !filters.cogcProgram?.length && matchesCogc(planet, selectedProgramValue, now, filters.includeSchedule);
+    return false;
   };
 
   const isConditionAbnormal = (condition, value) => {
@@ -261,8 +259,11 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
 
     return (
       <>
+        {mode !== 'off' && chamberSystems.has(selectedSystem) && <div className="chamber-key">
+          {chamberSystems.get(selectedSystem).count} matching · {chamberSystems.get(selectedSystem).state}
+        </div>}
         {sortedPlanets && sortedPlanets.map((planet) => {
-          const activeCogc = (planet.HasChamberOfCommerce || planet.COGCPrograms?.length > 0) && resolveCogc(planet, now);
+          const activeCogc = chambers.get(planet);
           const match = searchResults.find(result =>
             result.systemId === selectedSystem && planetCode(result) === planet.PlanetNaturalId);
           const shouldHighlightCard = isCardHighlighted(planet, match);
@@ -290,10 +291,7 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
                   <WorkforceIcon now={now} planetId={planet.PlanetNaturalId} populationData={populationData} />
                 )}
               </h3>
-              {activeCogc && <details className={'cogc-detail ' + activeCogc.status}>
-                <summary>COGC · {cogcSummary(activeCogc)}</summary>
-                {cogcLabel(activeCogc)}
-              </details>}
+              {activeCogc && <ChamberCard result={activeCogc} />}
               {matchedFacilities && <div className="facility-match">
                 <strong>{filters.facilities.map(field => facilities[field]).join(' · ')}</strong>
                 {date && <div>Snapshot <time dateTime={date}>{date}</time></div>}
