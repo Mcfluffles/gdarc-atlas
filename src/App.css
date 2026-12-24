@@ -223,3 +223,11 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .App *, .App *::before, .App *::after { animation: none !important; transition: none !important; }
 }
+
+.cogc-detail { margin: 5px 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.planet-hint { background: #101c34; color: #fff; overflow: auto; box-sizing: border-box; }
+.workforce { width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 5px; }
+.workforce th, .workforce td { text-align: right; padding: 0; }
+.workforce th:first-child, .workforce td:first-child { text-align: left; }
+.workforce th, .planet-hint .stale { color: #f4d38f; }
+.planet-info-sb h3 span, .cogc-detail, .planet-hint { overflow-wrap: anywhere; }

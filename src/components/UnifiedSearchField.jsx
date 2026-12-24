@@ -135,21 +135,19 @@ const UnifiedSearchField = () => {
       return;
     }
 
-    const exactMatches = suggestions.filter(s => s.text.toLowerCase() === inputValue.trim().toLowerCase());
+    const local = generateLocalSuggestions(inputValue);
+    const exactMatches = local.filter(s => s.rank <= 2 && s.rank === local[0].rank);
     
-    // EXCESSIVE COMMENTING: Filter out the Corporation category entirely before checking for exact match collisions. Because our updated sorting algorithm pushes Corporations securely to the bottom of the list natively, ignoring them here ensures partial System/Planet matches will naturally win execution if we fall through to `handleSelect(suggestions[0])`.
-    const nonCorpExactMatches = exactMatches.filter(s => s.category !== 'Corporation');
-
     // If multiple native game elements match (e.g. Planet "XYZ" and System "XYZ"), throw the disambiguation modal.
-    if (nonCorpExactMatches.length > 1) {
-        setDisambiguationOptions(nonCorpExactMatches);
+    if (exactMatches.length > 1) {
+        setDisambiguationOptions(exactMatches);
         setShowDropdown(false);
         return;
     }
 
     // If exactly one native game element matches exactly, immediately select it, silently out-prioritizing any exact corporation matches.
-    if (nonCorpExactMatches.length === 1) {
-        handleSelect(nonCorpExactMatches[0]);
+    if (exactMatches.length === 1) {
+        handleSelect(exactMatches[0]);
         return;
     }
 

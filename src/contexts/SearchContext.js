@@ -1,3 +1,5 @@
+import { matchesCogc, nameRank, normalizeName } from '../utils/snapshot';
+import useObservationTime from './useObservationTime';
 import React, { createContext, useState, useCallback, useContext, useMemo, useEffect, useRef } from 'react';
 import { GraphContext } from './GraphContext';
 import { phaseMultiplier } from '../constants/phaseMultiplier';
@@ -21,7 +23,8 @@ const splitCamelCase = (str) => {
 
 export const SearchProvider = ({ children }) => {
   const [searchResults, setSearchResults] = useState([]);
-  const { universeData, planetData, materials } = useContext(GraphContext);
+  const { universeData, planetData, materials, populationData } = useContext(GraphContext);
+  const now = useObservationTime(planetData, populationData);
   const [searchMaterial, setSearchMaterial] = useState([]);
   const [searchMaterialConcentrationLiquid, setSearchMaterialConcentrationLiquid] = useState([]);
   const [searchMaterialConcentrationGaseous, setSearchMaterialConcentrationGaseous] = useState([]);
@@ -95,11 +98,12 @@ export const SearchProvider = ({ children }) => {
     const scoped = scopeResults(resultsToFilter, filters, members, planetData);
     const filtered = scoped.filter(result => {
       if (result.type === 'system') return true;
-      if (result.type === 'company_base' && !filters.facilities.length) return true;
+      if (result.type === 'company_base' && !filters.facilities.length && !filters.cogcProgram.length) return true;
 
       const targetPlanetId = planetCode(result);
       const planet = planetData[result.systemId]?.find(p => p.PlanetNaturalId === targetPlanetId);
       if (!planet || !hasFacilities(planet, filters.facilities)) return false;
+      if (filters.cogcProgram.length && !filters.cogcProgram.some(program => matchesCogc(planet, program, now))) return false;
       if (result.type === 'company_base') return true;
 
       if (result.type === 'material') {
@@ -162,31 +166,17 @@ export const SearchProvider = ({ children }) => {
         (filters.pressure.includes('High') && (planet.Pressure >= 2.0)) ||
         ((0.25 <= planet.Pressure) && (planet.Pressure <= 2.0));
 
-      const cogcCondition = filters.cogcProgram.length === 0 ||
-        (planet.HasChamberOfCommerce && (
-          filters.cogcProgram.includes('ALL') ||
-          filters.cogcProgram.some(selectedProgram => {
-            const programs = planet.COGCPrograms || [];
-            const sortedPrograms = programs.sort((a, b) => b.StartEpochMs - a.StartEpochMs);
-            const currentProgram = sortedPrograms[1] || sortedPrograms[0] || null;
-            if (selectedProgram === null) {
-              return !currentProgram || currentProgram.ProgramType === null;
-            }
-            return currentProgram && currentProgram.ProgramType === selectedProgram;
-          })
-        ));
-
       const tierCondition = determinePlanetTier(planet.BuildRequirements) >= (filters.minStars || 0);
 
       const plotsCondition = !filters.requireAvailablePlots || 
                              (plotsData[planet.PlanetNaturalId] !== undefined && plotsData[planet.PlanetNaturalId] > 0);
 
       return planetTypeCondition && planetFertility && gravityCondition && temperatureCondition &&
-             pressureCondition && cogcCondition && tierCondition && plotsCondition;
+             pressureCondition && tierCondition && plotsCondition;
     });
 
     return Array.from(new Set(filtered.map(JSON.stringify))).map(JSON.parse);
-  }, [members, planetData, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter, maxFactorPerMaterial, plotsData]);
+  }, [members, planetData, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter, maxFactorPerMaterial, plotsData, now]);
 
 
   const finalizeAndHighlight = useCallback((uniqueResults, matchingMaterialIds = []) => {
@@ -212,37 +202,31 @@ export const SearchProvider = ({ children }) => {
   }, [isRelativeThreshold, resourceTypeFilter]);
 
   const handleSystemSearch = useCallback((searchTerm) => {
-    const sanitizedSearchTerm = sanitizeInput(searchTerm);
+    const query = normalizeName(searchTerm);
     const results = [];
-    const terms = sanitizedSearchTerm.split(/\s+/).filter(term => term.length >= 1); 
-
-    if (terms.length === 0) {
-      Object.entries(planetData).forEach(([systemId, planets]) => {
-        planets.forEach(planet => {
-          results.push({ type: 'planet', id: planet.PlanetNaturalId, systemId: systemId });
-        });
+    const matches = [];
+    const terms = query.split(' ');
+    const rankFor = (code, name, aliases) => {
+      const rank = nameRank(code, name, aliases, query);
+      if (rank !== Infinity || terms.length === 1) return rank;
+      return terms.some(term => Number.isFinite(nameRank(code, name, aliases, term))) ? 5 : Infinity;
+    };
+    for (const [systemId, [system]] of Object.entries(universeData)) {
+      if (query) matches.push({
+        rank: rankFor(system.NaturalId, system.Name, system.Aliases),
+        result: { type: 'system', id: systemId }
       });
-    } else {
-      terms.forEach(term => {
-        const lowerTerm = term.toLowerCase();
-
-        Object.entries(universeData).forEach(([systemId, systemArray]) => {
-        let system = systemArray[0]
-          if (system.Name.toLowerCase().includes(lowerTerm) ||
-              system.NaturalId.toLowerCase().includes(lowerTerm)) {
-            results.push({ type: 'system', id: systemId });
-          }
-        });
-
-        Object.entries(planetData).forEach(([systemId, planets]) => {
-          planets.forEach(planet => {
-            if (planet.PlanetName.toLowerCase().includes(lowerTerm) ||
-                planet.PlanetNaturalId.toLowerCase().includes(lowerTerm)) {
-              results.push({ type: 'planet', id: planet.PlanetNaturalId, systemId: systemId });
-            }
-          });
-        });
-      });
+    }
+    for (const [systemId, planets] of Object.entries(planetData)) {
+      for (const planet of planets) {
+        const result = { type: 'planet', id: planet.PlanetNaturalId, systemId };
+        if (!query) results.push(result);
+        else matches.push({ rank: rankFor(result.id, planet.PlanetName, planet.Aliases), result });
+      }
+    }
+    const best = matches.reduce((rank, m) => Math.min(rank, m.rank), 5);
+    for (const { rank, result } of matches) {
+      if (rank <= (best <= 2 ? best : 5)) results.push(result);
     }
 
     const uniqueResults = applyFiltersToResults(results);
@@ -357,7 +341,7 @@ export const SearchProvider = ({ children }) => {
   // EXCESSIVE COMMENTING: Synchronous local-data autocomplete. Scans materials/systems/planets only — no network. This is the fast path that stays on the existing short debounce in the UI, since it never touches the FIO API.
   const generateLocalSuggestions = useCallback((term) => {
     if (!term || term.trim().length === 0) return [];
-    const lowerTerm = term.toLowerCase().trim();
+    const lowerTerm = normalizeName(term);
     const suggestions = [];
 
     if (materials) {
@@ -365,48 +349,20 @@ export const SearchProvider = ({ children }) => {
             // EXCESSIVE COMMENTING: Only suggest resources that actually occur on at least one planet — skip materials that exist in the data file but can't be extracted anywhere.
             if (!findableMaterialIds.has(m.MaterialId)) return;
             if (m.Ticker.toLowerCase().includes(lowerTerm) || m.Name.toLowerCase().includes(lowerTerm)) {
-                suggestions.push({ text: m.Ticker, label: m.Name, category: 'Resource' });
+                add(m.Ticker, m.Name, [], 'Resource');
             }
         });
     }
 
-    if (universeData) {
-        Object.values(universeData).forEach(sysArr => {
-            const sys = sysArr[0];
-            if (sys.Name.toLowerCase().includes(lowerTerm) || sys.NaturalId.toLowerCase().includes(lowerTerm)) {
-                suggestions.push({ text: sys.NaturalId, label: sys.Name, category: 'System' });
-            }
-        });
+    function add(text, label, aliases, category) {
+      const rank = nameRank(text, label, aliases, lowerTerm);
+      if (Number.isFinite(rank)) suggestions.push({ text, label, category, rank });
     }
-
-    if (planetData) {
-        Object.values(planetData).forEach(planets => {
-            planets.forEach(p => {
-                if (p.PlanetName.toLowerCase().includes(lowerTerm) || p.PlanetNaturalId.toLowerCase().includes(lowerTerm)) {
-                    suggestions.push({ text: p.PlanetNaturalId, label: p.PlanetName, category: 'Planet' });
-                }
-            });
-        });
+    for (const [sys] of Object.values(universeData || {})) add(sys.NaturalId, sys.Name, sys.Aliases, 'System');
+    for (const rows of Object.values(planetData || {})) {
+      for (const row of rows) add(row.PlanetNaturalId, row.PlanetName, row.Aliases, 'Planet');
     }
-
-    // EXCESSIVE COMMENTING: Rank by WHERE the term matched. `text` is the code/ticker/natural-id, `label` is the human name. Lower tier = better. This makes a genuine ticker hit outrank a coincidental name hit, with exact > starts-with > contains within each.
-    const matchTier = (item) => {
-        const text = item.text.toLowerCase();
-        const label = (item.label || '').toLowerCase();
-        if (text === lowerTerm) return 0;          // exact ticker / code
-        if (label === lowerTerm) return 1;         // exact name
-        if (text.startsWith(lowerTerm)) return 2;  // ticker starts with
-        if (label.startsWith(lowerTerm)) return 3; // name starts with
-        if (text.includes(lowerTerm)) return 4;    // ticker contains
-        return 5;                                  // name contains
-    };
-
-    suggestions.sort((a, b) => {
-        const tierDiff = matchTier(a) - matchTier(b);
-        if (tierDiff !== 0) return tierDiff;
-
-        return a.text.length - b.text.length;      // tiebreak: shorter code first
-    });
+    suggestions.sort((a, b) => a.rank - b.rank || a.text.length - b.text.length || a.text.localeCompare(b.text));
 
     const unique = [];
     const seen = new Set();
@@ -423,27 +379,8 @@ export const SearchProvider = ({ children }) => {
   }, [materials, universeData, planetData, findableMaterialIds]);
 
 
-  // EXCESSIVE COMMENTING: Cheap guard used to suppress the FIO network call. Returns true when the typed term EXACTLY matches a known Resource (ticker/name) or Planet (natural id / name). In those cases the term already cleanly resolves to a local entity, so pinging FIO for a same-named corporation would be wasted traffic.
-  const hasExactLocalMatch = useCallback((term) => {
-    const lowerTerm = (term || '').toLowerCase().trim();
-    if (!lowerTerm) return false;
-
-    if (materials && materials.some(m =>
-        findableMaterialIds.has(m.MaterialId) &&
-        (m.Ticker.toLowerCase() === lowerTerm || m.Name.toLowerCase() === lowerTerm))) {
-        return true;
-    }
-
-    if (planetData && Object.values(planetData).some(planets =>
-        planets.some(p =>
-            p.PlanetNaturalId.toLowerCase() === lowerTerm ||
-            p.PlanetName.toLowerCase() === lowerTerm))) {
-        return true;
-    }
-
-    return false;
-  }, [materials, planetData, findableMaterialIds]);
-
+  const hasExactLocalMatch = useCallback(term =>
+    generateLocalSuggestions(term).some(item => item.rank <= 2), [generateLocalSuggestions]);
 
   // EXCESSIVE COMMENTING: Isolated FIO corporation lookup. Returns a single Corporation suggestion (or null). Kept separate from local suggestions so the UI can place it on its own, longer (1s) debounce.
   const fetchFioCompany = useCallback(async (term) => {
@@ -515,7 +452,7 @@ export const SearchProvider = ({ children }) => {
 
   // Only scoped searches depend on the map join. Wait for planet data
   // without losing edits made during startup or a pending debounce.
-  const snapshot = JSON.stringify({ filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
+  const snapshot = JSON.stringify({ clock: filters.cogcProgram.length ? now : null, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
   const scope = filters.territory === 'all' ? null : members;
   const prevFilterSnapshotRef = useRef({ snapshot, scope });
 
@@ -541,6 +478,7 @@ export const SearchProvider = ({ children }) => {
   return (
     <SearchContext.Provider
       value={{
+        now,
         members,
         setMembers,
         searchResults,

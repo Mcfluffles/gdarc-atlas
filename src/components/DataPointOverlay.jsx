@@ -1,3 +1,4 @@
+import { escapeText } from '../utils/snapshot';
 import React, { useEffect, useCallback } from 'react';
 import * as d3 from 'd3';
 import { useDataPoints } from '../contexts/DataPointContext';
@@ -58,7 +59,7 @@ const DataPointOverlay = ({ mapRef, mapRenderKey }) => {
         .attr('stroke', '#000000')
         .attr('stroke-width', 0.8 / zoomLevel)
         .attr('paint-order', 'stroke')
-        .attr('font-size', '6px')
+        .attr('font-size', (systemNames[systemId]?.length > 15 ? 5 : 6) + 'px')
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'hanging')
         .style('pointer-events', 'none')
@@ -91,7 +92,7 @@ const DataPointOverlay = ({ mapRef, mapRenderKey }) => {
             d3.select('body').append('div').attr('class', 'data-overlay-tooltip')
               .style('position', 'absolute').style('left', `${e.pageX + 10}px`).style('top', `${e.pageY - 10}px`)
               .html(`<div style="background:rgba(0,0,0,0.9);padding:8px;border-radius:4px;border:1px solid #444;color:white;font-size:12px;">
-                <div style="color:#f7a600;font-weight:bold">${systemNames[systemId] || systemId}</div>
+                <div style="color:#f7a600;font-weight:bold">${escapeText(systemNames[systemId] || systemId)}</div>
                 ${label}: ${val.toFixed(3)}
               </div>`);
           }).on('mouseout.data', (e) => {

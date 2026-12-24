@@ -1,0 +1,57 @@
+{
+  "HasLocalMarket": [
+    "AM-695e",
+    "EL-419j",
+    "EL-952b",
+    "HM-517j",
+    "HM-910a",
+    "HM-910b",
+    "HM-910c",
+    "OF-732b",
+    "OF-883b",
+    "SL-542d",
+    "UQ-965c",
+    "YW-523b",
+    "YW-685b"
+  ],
+  "HasWarehouse": [
+    "AM-695e",
+    "EL-419j",
+    "EL-952b",
+    "HM-910a",
+    "HM-910b",
+    "OF-732b",
+    "OF-883b",
+    "SL-542d",
+    "UQ-875b",
+    "UQ-965c",
+    "YW-523b",
+    "YW-685b"
+  ],
+  "HasShipyard": [
+    "HM-301b",
+    "OF-185b"
+  ],
+  "HasAdministrationCenter": [
+    "AM-528g",
+    "AM-695e",
+    "DC-970c",
+    "EL-419j",
+    "EL-952b",
+    "HM-049d",
+    "HM-517j",
+    "HM-910a",
+    "HM-910b",
+    "HM-910d",
+    "OF-259d",
+    "OF-732b",
+    "OF-883b",
+    "SL-132b",
+    "SL-542b",
+    "SL-542d",
+    "UQ-965c",
+    "YW-338c",
+    "YW-523b",
+    "YW-685b"
+  ]
+}

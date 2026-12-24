@@ -54,6 +54,79 @@ screens use the edge tab for system details or Gateway results. Escape
 dismisses the active panel. [Desktop and phone captures](docs/gdds-05/)
 use the offline College fixture.
 
+## Reviewed refresh (08B)
+
+The [review record](docs/atlas-08b/provenance.json) identifies the frozen live
+inspection and four output hashes. The map continues to use bundled files.
+The comparison still reports historical second-newest disagreements for audit.
+No reader uses that rule. The shared resolver evaluates half-open UTC intervals
+at the current time. A unique named interval needs a matching reported type
+and end to qualify. Missing, conflicting, scheduled or expired evidence cannot
+satisfy an active program filter. No Program needs an active null/inactive
+interval with corroborating current evidence. All Programs tests chamber
+presence. The inspector explains exclusions. The clock advances locally at
+boundaries and on resume.
+
+Names resolve by natural code, current name, then Aliases. Political designations
+are separate. NameObservedAt dates changed names, FacilitiesObservedAt dates
+verified facility flags and COGCObservedAt dates current fields and history.
+The legacy Timestamp and COGCProgramStatus remain historical. Resource
+concentrations, environment at legacy precision, requirements in original order,
+connections, sectors and stellar measurements are preserved. Removed legacy
+submission identities, naming metadata and votes are excluded from imports.
+Workforce uses one observation per code. Open the people icon with Enter and
+dismiss with Escape. Reports older than 30 days are marked Stale. Missing
+observations are unknown. A zero is a measured value.
+
+### Operator procedure
+
+1. Use a clean feature checkout on the reviewed pre-refresh revision, Node 24
+   and npm 11. Run the 08A live inspection above into a new directory and read
+   report.md, manifest.json, comparison.json and the candidates. Confirm source
+   completeness, name joins, ordinary edges, held fields, tier parity, program
+   conflicts, workforce exceptions and protected file hashes. Never commit
+   the run directory.
+2. Each review binds the manifest and comparison digests in prepare.mjs.
+   A new live retrieval has different evidence and requires a new code review
+   of those pins and field decisions. No CLI option can override the holds.
+   For an exact 08B replay, use the retained frozen run in a separate checkout
+   at ad943c71ba37d0db2c117d59cdcb46dd67f09265 with the 08B tooling commit
+   applied using git cherry-pick --no-commit. The ignored evidence must be
+   available locally. A fresh clone can verify the output hashes independently
+   but cannot recreate historical API responses.
+3. Stage in a new direct child of .atlas-review. Inspect plan.json and the four
+   staged files. Repeat with the printed SHA-256 only after review.
+
+```sh
+npm run atlas:prepare -- --from .atlas-review/fresh08b --out .atlas-review/ready08b
+npm run atlas:prepare -- --from .atlas-review/fresh08b --out .atlas-review/ready08b --apply REVIEWED_PLAN_SHA256
+```
+
+4. Apply recomputes the plan, validates the staged bytes and baseline, then
+   replaces only the four fixed files. Each rename is atomic. A caught failure
+   restores prior writes. After an interruption inspect originals/ in the stage
+   and restore all four from Git before retrying in a new directory. Re-run
+   atlas:test, the React suite, production build, diff checks and smoke tests.
+   Commit snapshots separately. The command never commits or deploys.
+
+### Holds and rollback
+
+Eight inclusive site counts exceed capacity. Leave Available and both plot
+files untouched. Keep the 34 bundled Gateways pending review of 55 installations,
+including 17 unlinked and an impaired origin. Keep all 894 ordinary pairs.
+No scheduling or Gateway routing is enabled.
+
+For data-only rollback on a clean recovery branch, restore exactly the reviewed
+files and commit the result. For a complete rollback revert the PR merge commit
+with git revert -m 1 MERGE_SHA, or revert the squash commit normally. Review
+subsequent changes first and rerun checks before release. The pre-refresh
+snapshots contain legacy submission and vote metadata. Review public exposure
+before republishing them. The 08B facility regression expects refreshed data.
+
+```sh
+git restore --source=ad943c71ba37d0db2c117d59cdcb46dd67f09265 -- public/prun_universe_data.json public/systemstars.json public/planet_data.json public/population_data.json
+```
+
 ## Inspect FNAR v1 data manually (08A)
 
 From the Git checkout, use Node 24.22.3 and npm 11. The importer uses Node built-ins.
@@ -151,9 +224,8 @@ Without a match, leave the tier unavailable. Never substitute an empty list.
 COGC Type, StartTime and EndTime map to ProgramType, StartEpochMs and EndEpochMs.
 Keep the reported current field, complete intervals and active intervals
 (start inclusive, end exclusive) separate. The minimum-date sentinel means no
-stated end. Compare the Atlas second-newest heuristic on both the old history
-and candidate history. Resolve overlaps and inconsistencies before adapting
-filters, map overlays and the inspector.
+stated end. The 08A report compares the historical second-newest rule on both
+histories for diagnostics. See 08B for the current resolver.
 
 Workforce follows `public/update_population.py`. For each tier, floor the
 nonnegative previous population times the unemployment rate, then add the
@@ -228,7 +300,7 @@ verified members.
   the March** and **Warehouse**. Open OF-504 to see the deposit on OF-504f.
 - Press **Clear** and leave the box empty. Choose **Grand Duchy of
   Arclight** and **Shipyard**. Open AM-783 for Ementior (AM-783c) or EL-179
-  for Veyra (EL-179g).
+  for Veyra (EL-179g). The refresh also includes HM-301b and OF-185b.
 
 Every selected facility must be present on the same planet as the deposit
 or company base. Facility flags come from the bundled planet snapshots and

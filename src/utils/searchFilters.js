@@ -24,8 +24,8 @@ export function hasFacilities(planet, fields) {
 
 // Scope before expanding systems. Expanded planets follow the same path as
 // direct planet hits, including the existing environmental filters.
-export function scopeResults(results, { territory, facilities }, members, planetData) {
-  if (territory === 'all' && !facilities.length) return results;
+export function scopeResults(results, { territory, facilities, cogcProgram = [] }, members, planetData) {
+  if (territory === 'all' && !facilities.length && !cogcProgram.length) return results;
   const scoped = [];
   const seen = new Set();
   function addPlanet(result) {
@@ -39,7 +39,7 @@ export function scopeResults(results, { territory, facilities }, members, planet
       const member = members.get(systemId);
       if (!member || (territory !== 'realm' && member.duchyKey !== territory)) continue;
     }
-    if (result.type === 'system' && facilities.length) {
+    if (result.type === 'system' && (facilities.length || cogcProgram.length)) {
       for (const planet of planetData[systemId] || []) {
         addPlanet({ type: 'planet', id: planet.PlanetNaturalId, systemId });
       }
@@ -52,27 +52,4 @@ export function scopeResults(results, { territory, facilities }, members, planet
   return scoped;
 }
 
-export const determinePlanetTier = (buildRequirements = []) => {
-  // Distinct tickers; unknowns ignored
-  const PENALTY = {
-    SEA: 0,
-    MCG: 0,
-    BL:  1,
-    INS: 1,
-    HSE: 1,
-    AEF: 1,
-    MGC: 2,
-    TSH: 2,
-  };
-
-  // De-duplicate tickers found in requirements
-  const tickers = Array.from(new Set(
-    (buildRequirements || [])
-      .map(r => (r?.MaterialTicker || r?.Material || '').toUpperCase())
-      .filter(Boolean)
-  ));
-
-  const totalPenalty = tickers.reduce((sum, t) => sum + (PENALTY[t] ?? 0), 0);
-  const stars = Math.max(0, Math.min(3, 3 - totalPenalty));
-  return stars; // 0..3
-};
+export { determinePlanetTier } from './planetTier';

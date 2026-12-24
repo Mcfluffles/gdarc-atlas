@@ -8,9 +8,10 @@ import { CogcOverlayProvider } from './contexts/CogcOverlayContext';
 import { DataPointContext } from './contexts/DataPointContext';
 import { MapModeProvider } from './contexts/MapModeContext';
 import StandardControls from './components/StandardControls';
-import Sidebar from './components/Sidebar';
+import Sidebar, { WorkforceIcon } from './components/Sidebar';
 import { planetCode, scopeResults } from './utils/searchFilters';
 import { resolveTerritories } from './utils/territories';
+import { addMouseEvents } from './utils/svgUtils';
 
 jest.mock('d3', () => require('../node_modules/d3/dist/d3.min.js'));
 
@@ -230,7 +231,8 @@ test('a late company response cannot resurrect cleared results', async () => {
   expect(highlights()).toEqual([]);
 });
 
-test('reviewed snapshots yield the expected planet and system counts in unified search', async () => {
+test.each(['08A', '08B'])('%s realm snapshot yields reviewed planet and system counts in unified search', async version => {
+  const additions = require('./__fixtures__/atlas-08b-facility-additions.json');
   const read = file => fs.readFileSync('public/' + file, 'utf8');
   const universe = JSON.parse(read('prun_universe_data.json'));
   const stars = JSON.parse(read('systemstars.json'));
@@ -238,11 +240,18 @@ test('reviewed snapshots yield the expected planet and system counts in unified 
   const data = { materials: JSON.parse(read('material_data.json')), planetData: {}, universeData: {} };
   for (const row of universe) data.universeData[row.SystemId] = [row];
   for (const planet of JSON.parse(read('planet_data.json'))) {
+    // Replay the pre-refresh realm with just the reviewed facility deltas removed.
+    for (const [field, codes] of Object.entries(additions)) {
+      if (codes.includes(planet.PlanetNaturalId)) {
+        expect(planet[field]).toBe(true);
+        if (version === '08A') planet[field] = false;
+      }
+    }
     (data.planetData[planet.SystemId] ||= []).push(planet);
   }
   const app = await mount(data);
   app.resolve(resolveTerritories(universe, stars, svg).members);
-  for (const [term, facility, planets, systems, codes, territory = 'realm'] of [
+  for (const [term, facility, planets, systems, codes, territory = 'realm'] of version === '08A' ? [
     ['', 'HasLocalMarket', 49, 31],
     ['', 'HasWarehouse', 53, 31],
     ['', 'HasAdministrationCenter', 45, 26],
@@ -251,6 +260,15 @@ test('reviewed snapshots yield the expected planet and system counts in unified 
     ['HE3', 'HasWarehouse', 1, 1, ['OF-504f']],
     ['HE3', 'HasWarehouse', 1, 1, ['OF-504f'], 'march'],
     ['AMM', 'HasLocalMarket', 9, 8]
+  ] : [
+    ['', 'HasLocalMarket', 62, 37],
+    ['', 'HasWarehouse', 65, 38],
+    ['', 'HasAdministrationCenter', 65, 37],
+    ['', 'HasShipyard', 4, 4, ['AM-783c', 'EL-179g', 'HM-301b', 'OF-185b']],
+    ['HE3', null, 6, 6],
+    ['HE3', 'HasWarehouse', 1, 1, ['OF-504f']],
+    ['HE3', 'HasWarehouse', 1, 1, ['OF-504f'], 'march'],
+    ['AMM', 'HasLocalMarket', 11, 10]
   ]) {
     app.filter({ territory, facilities: facility ? [facility] : [] });
     await app.run(term, term ? 'Resource' : 'General');
@@ -300,4 +318,70 @@ test('ending a route leaves the drawer closed until the next explicit star selec
   rerender(drawer(3, false));
   expect(collapse).toHaveBeenCalledTimes(1);
   expect(collapse).toHaveBeenCalledWith(false);
+});
+
+test('local name and alias collisions preserve code priority and never conflate duchies', async () => {
+  const app = await mount({ ...graph, universeData: {
+    west: [{ NaturalId: 'SL-132', Name: 'Luminary', Aliases: ['Old light'] }],
+    east: [{ NaturalId: 'SL-806', Name: 'Old light', Aliases: ['SL-132', 'Luminary'] }]
+  } });
+  for (const term of ['SL-132', 'Luminary']) {
+    expect(app.state().generateLocalSuggestions(term)[0].text).toBe('SL-132');
+    await app.run(term);
+    expect(app.state().searchResults).toEqual([{ type: 'system', id: 'west' }]);
+  }
+  expect(app.state().generateLocalSuggestions('Old light').map(r => r.text)).toEqual(['SL-806', 'SL-132']);
+  await app.run('Devoid');
+  expect(app.state().searchResults).toEqual([]);
+});
+
+test('program filtering expires without data reload and leaves general chambers searchable', async () => {
+  const end = Date.now() + 1000;
+  const row = planet('OF-259a', { HasChamberOfCommerce: true, CurrentCOGCProgram: 'A',
+    CurrentCOGCProgramEndTime: new Date(end).toISOString(),
+    COGCPrograms: Object.freeze([{ ProgramType: 'A', StartEpochMs: end - 2000, EndEpochMs: end }]) });
+  const app = await mount({ ...graph, planetData: { west: [row, { ...row, PlanetNaturalId: 'OF-259b', CurrentCOGCProgram: null }] } });
+  app.filter({ cogcProgram: ['A'] });
+  await app.run('Trinity');
+  expect(app.state().searchResults.map(planetCode)).toEqual(['OF-259a']);
+  const calls = global.fetch.mock.calls.length;
+  await act(async () => jest.advanceTimersByTime(1100));
+  await tick();
+  expect(app.state().searchResults).toEqual([]);
+  app.filter({ cogcProgram: ['ALL'] });
+  await tick();
+  expect(app.state().searchResults).toHaveLength(2);
+  expect(global.fetch).toHaveBeenCalledTimes(calls);
+});
+
+test('keyboard workforce distinguishes missing from a dated stale zero', () => {
+  const icon = data => <WorkforceIcon planetId="a" populationData={data} now={Date.UTC(2026, 11, 24)} />;
+  const { rerender } = render(icon({}));
+  fireEvent.focus(button('Workforce'));
+  expect(screen.getByRole('status')).toHaveTextContent('unknown');
+  rerender(icon({ a: { Timestamp: Date.UTC(2026, 0, 1), Workforce: {} } }));
+  expect(screen.getByRole('status')).toHaveTextContent('Population: 0');
+  expect(screen.getByRole('status')).toHaveTextContent('2026-01-01 UTC · Stale');
+  fireEvent.keyDown(button('Workforce'), { key: 'Escape' });
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+test('hover renders literal names and the same confirmed interval as search', async () => {
+  const markup = '<img src=x onerror="alert(1)">';
+  const now = Date.now();
+  const row = planet('OF-259a', {
+    PlanetName: markup, HasChamberOfCommerce: true, CurrentCOGCProgram: 'A',
+    CurrentCOGCProgramEndTime: new Date(now + 1000).toISOString(),
+    COGCPrograms: Object.freeze([{ ProgramType: 'A', StartEpochMs: now, EndEpochMs: now + 1000 }])
+  });
+  const { container } = render(<svg><g><rect id="west" x="0" y="0" width="15" height="15" /></g></svg>);
+  const clear = addMouseEvents(d3.select(container.querySelector('g')), [], [], false, 'A', 'standard', {},
+    { west: [{ Name: markup, NaturalId: 'OF-259' }] }, 'ALL', now, { west: Object.freeze([row]) });
+  fireEvent.mouseOver(container.querySelector('rect'));
+  await act(async () => jest.advanceTimersByTime(420));
+  const panel = document.querySelector('.info-panel');
+  expect(panel).toHaveTextContent(markup);
+  expect(panel).toHaveTextContent('Confirmed');
+  expect(panel.querySelector('img')).toBeNull();
+  clear();
 });
