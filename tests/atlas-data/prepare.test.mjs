@@ -154,6 +154,12 @@ test('an actual sample inspection cannot be promoted, even after editing scope',
 test('protected layers still match the reviewed pre-refresh digests', () => {
   const { baseline, svgHash } = JSON.parse(readFileSync('docs/atlas-08b/provenance.json'));
   for (const [path, digest] of Object.entries(baseline.files)) {
+    if (path === 'public/gateways.json') {
+      const review = JSON.parse(readFileSync('docs/atlas-08c/provenance.json'));
+      assert.equal(review.original08BHash, digest);
+      assert.equal(hash(readFileSync(path)), review.outputHash);
+      continue;
+    }
     if (!Object.values(targets).some(name => path === 'public/' + name)) assert.equal(hash(readFileSync(path)), digest, path);
   }
   assert.equal(hash(readFileSync('public/PrUn_universe_map_normalized.svg')), svgHash);

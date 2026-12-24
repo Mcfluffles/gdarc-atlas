@@ -32,7 +32,7 @@ export function fit({ svg, zoom }, { members, borders, points: outline }) {
     .scale(k).translate(-(left + right) / 2, -(top + bottom) / 2));
 }
 
-export default function Territories({ shield, mapRef, mapRenderKey, standard, onMembers, onSpecial, onCamera }) {
+export default function Territories({ shield, mapRef, mapRenderKey, standard, onMembers, onSpecial, onCamera, children }) {
   const { records, error } = useDataPoints();
   const [enabled, setEnabled] = useState(true);
   const [borders, setBorders] = useState(true);
@@ -109,6 +109,7 @@ export default function Territories({ shield, mapRef, mapRenderKey, standard, on
       </div>
       {standard && <>
         <label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Arclight territories</label>
+        {children}
         <details className="map-legend">
           <summary>Legend</summary>
           <div className="atlas-key">

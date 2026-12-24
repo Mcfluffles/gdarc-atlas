@@ -54,6 +54,89 @@ screens use the edge tab for system details or Gateway results. Escape
 dismisses the active panel. [Desktop and phone captures](docs/gdds-05/)
 use the offline College fixture.
 
+## Gateway network and reviewed releases (08C)
+
+Turn on **Gateway network** in the ordinary map. **Connections** hides just
+the arcs. Open **Network key** for the snapshot date and counts. Tap a gold
+ring or open **Installations** and search by installation, planet or system.
+Choose an installation at that host, inspect the reported partner, or fit
+the pair on the map. Escape returns to the list, then to system details.
+On phones the map action closes the drawer. Reopen it with the edge tab.
+**Advanced Options → Gateway Mode** temporarily hides this layer for Single
+Origin and Dual Origin planning. Clearing a plan leaves the snapshot intact.
+Pathfinding always uses ordinary lanes.
+
+The [08C record and screenshots](docs/atlas-08c/) document the reviewed
+release. One row in public/gateways.json represents one GatewayId.
+LocationNaturalId resolves exactly to a planet or system. Names are labels.
+An arc needs distinct installations with ESTABLISHED status in both directions,
+mutual outgoing IDs and consistent supplied incoming lists. Null or omitted
+incoming evidence supplies no corroboration. An explicit empty list contradicts
+a reported incoming link. Incoming evidence alone never creates a connection.
+Same-system pairs remain in details. Parallel pairs receive separate bends.
+Unlinked, uncertain and established describe evidence. Operating condition,
+construction, upkeep and nominal limits do not guarantee availability.
+Timestamp dates each observation. RetrievedAt dates the anonymous response.
+Established, LinkEstablished and UpgradeCreated are separate source events.
+A connection appears only after a reviewed refresh, build and release.
+
+### Refresh only the Gateway layer
+
+1. Start a clean review branch from main using Node 24 and npm 11. Use fresh
+   output directories. The 08A inspection requests all sources including
+   the anonymous base GET https://api.fnar.net/gateway. No token is needed.
+
+```sh
+npm ci
+npm run atlas:inspect -- --live --out .atlas-review/pre08c
+sha256sum .atlas-review/pre08c/{manifest,comparison,gateways}.json
+```
+
+2. Review the manifest, report, Gateway candidate and comparison against
+   the current baseline. Check retrieval success, count, observation dates,
+   exact added/changed/missing IDs, co-locations, reciprocal evidence and
+   warnings. Stop on losses or broken identities. Keep the inspection
+   read-only. For a new review record the manifestHash and comparisonHash
+   in docs/atlas-08c/provenance.json before staging. Preserve the previous
+   record in Git. Never use a sample or change an inspection status.
+
+```sh
+npm run atlas:gateways -- --from .atlas-review/pre08c --out .atlas-review/ready08c
+```
+
+3. Inspect plan.json and the sanitized staged gateways.json. Check the field
+   diff, counts, anomalies and public projection. The projection excludes
+   contractor, fee, jump and fuel telemetry. Copy the run metadata, candidate
+   hash, before/after counts and file hashes from the plan into the review
+   record. Preserve original08BHash across future reviews. Use the exact printed plan digest after review only.
+
+```sh
+npm run atlas:gateways -- --from .atlas-review/pre08c --out .atlas-review/ready08c --apply REVIEWED_PLAN_SHA256
+npm run atlas:test
+CI=true npm test -- --watchAll=false --runInBand
+npm run build
+docker build -t gdarc-atlas:local .
+node scripts/smoke-image.mjs gdarc-atlas:local
+git diff --check
+```
+
+4. The command recomputes the plan, checks baseline revision and files,
+   re-reads staged bytes through the baseline reader, saves previous.json
+   in the stage and atomically renames one verified file on the same filesystem.
+   Keep inspection runs and staging files outside Git and the build. Review
+   the Gateway diff independently and submit the data and provenance for review.
+   The 08B command still writes only its original four files.
+5. An exact replay needs the retained frozen inspection and a clean checkout
+   at ab67da96cedc06312f14c1cdddac39a181aed357 with the 08C tooling and
+   provenance changes applied without committing. Use a new staging directory.
+   Later retrievals require new evidence. To roll back just this release on
+   a recovery branch, restore the previous file, review the older snapshot's
+   legacy metadata before release, update the active digest and repeat checks.
+
+```sh
+git restore --source=ab67da96cedc06312f14c1cdddac39a181aed357 -- public/gateways.json
+```
+
 ## Reviewed refresh (08B)
 
 The [review record](docs/atlas-08b/provenance.json) identifies the frozen live
@@ -112,8 +195,7 @@ npm run atlas:prepare -- --from .atlas-review/fresh08b --out .atlas-review/ready
 ### Holds and rollback
 
 Eight inclusive site counts exceed capacity. Leave Available and both plot
-files untouched. Keep the 34 bundled Gateways pending review of 55 installations,
-including 17 unlinked and an impaired origin. Keep all 894 ordinary pairs.
+files untouched. 08B held the 34 bundled Gateways for the separate 08C review above. Keep all 894 ordinary pairs.
 No scheduling or Gateway routing is enabled.
 
 For data-only rollback on a clean recovery branch, restore exactly the reviewed
@@ -232,7 +314,7 @@ nonnegative previous population times the unemployment rate, then add the
 population difference and subtract reported open jobs. Positive balance is
 unemployment, negative balance is unmet jobs. Population uses NextPopulation.
 Keep source report time distinct from retrieval time. A latest report older
-than 30 days warrants review. MapModeContext currently skips rows without
+than 30 days warrants review. The Gateway inspector retains installations without
 OutgoingLink. An established link alone cannot establish operational readiness,
 and installation names never create graph edges.
 
@@ -519,7 +601,7 @@ Prosperous Universe game world. Contributions welcome!
 * Replace `public/planet_data.json` with the contents of: https://rest.fnar.net/planet/allplanets/full
 * `public/systemstars.json` is an edited version of `prun_universe_data` that has star luminosity - this is manually added, the data is in FIO for individual stars, like https://rest.fnar.net/systemstars/star/HM-223. This is not expected to change very often therefore this file can remain static unless new systems are added to the game.
 * At the moment the PrUn_Universe_map svg files need to be hand edited in inkscape with new data.
-* `public/gateways.json` is hand created until an endpoint becomes available.
+* For `public/gateways.json`, follow the reviewed Gateway-only release procedure above.
 * `public/population_data.json` - Server side script which regularly calls "https://rest.fnar.net/csv/infrastructure/allreports" and saves only the last, relevant entry and saves it to the population_data.json
 * Run the python script  `parse_svg.py` to extract positions in the SVG into `graph_data.json`
 

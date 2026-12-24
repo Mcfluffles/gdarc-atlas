@@ -1,3 +1,4 @@
+import { gatewayNetwork } from '../utils/gateways';
 import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { GraphContext } from './GraphContext';
 import { calculate3DDistance } from '../utils/distanceUtils';
@@ -19,7 +20,8 @@ export const MapModeProvider = ({ children }) => {
   const { universeData, planetData, graph } = useContext(GraphContext); 
 
   const [activeMode, setActiveMode] = useState(MAP_MODES.STANDARD);
-  const [existingGateways, setExistingGateways] = useState([]);
+  const [network, setNetwork] = useState(null);
+  const [networkFailed, setNetworkFailed] = useState(false);
   const [hoveredSystemId, setHoveredSystemId] = useState(null);
 
   const [gatewayData, setGatewayData] = useState({
@@ -213,56 +215,34 @@ export const MapModeProvider = ({ children }) => {
     }));
   }, []);
 
-  const processGateways = useCallback((data) => {
-    if (!universeData || !planetData || Object.keys(planetData).length === 0) return [];
-
-    const systemMap = {};
-    Object.entries(universeData).forEach(([id, arr]) => systemMap[arr[0].NaturalId] = id);
-    Object.entries(planetData).forEach(([id, planets]) => {
-      planets.forEach(p => systemMap[p.PlanetNaturalId] = id);
-    });
-
-    const gatewaysById = Object.fromEntries(data.map(g => [g.GatewayId, g]));
-    const pairs = {};
-
-    data.forEach(g => {
-      if (!g.OutgoingLink) return;
-      const targetG = gatewaysById[g.OutgoingLink];
-      if (!targetG) return;
-
-      const sId = systemMap[g.LocationNaturalId];
-      const tId = systemMap[targetG.LocationNaturalId];
-
-      if (sId && tId) {
-        const pId = [sId, tId].sort().join('-');
-        if (!pairs[pId]) pairs[pId] = { sourceSysId: sId, targetSysId: tId, links: [] };
-        if (!pairs[pId].links.find(l => l.GatewayId === g.GatewayId)) {
-          pairs[pId].links.push(g);
-        }
-      }
-    });
-    return Object.values(pairs);
-  }, [universeData, planetData]);
-
-  // Only request the snapshot once both joins are available. Never publish raw rows.
   useEffect(() => {
-    if (!universeData || Object.keys(universeData).length === 0 || 
-        !planetData || Object.keys(planetData).length === 0) return;
-
+    if (!Object.keys(universeData || {}).length || !Object.keys(planetData || {}).length) return;
+    let cancelled = false;
     fetch(`${process.env.PUBLIC_URL}/gateways.json`)
-      .then(response => response.json())
-      .then(data => {
-        const processed = processGateways(data);
-        setExistingGateways(processed);
+      .then(response => {
+        if (!response.ok) throw Error('Gateway snapshot unavailable');
+        return response.json();
       })
-      .catch(err => console.error("Failed to load gateways:", err));
-  }, [universeData, planetData, processGateways]);
+      .then(rows => {
+        if (cancelled) return;
+        const result = gatewayNetwork(rows, Object.values(universeData).flat(), Object.values(planetData).flat());
+        setNetwork(result);
+        setNetworkFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setNetwork(null);
+          setNetworkFailed(true);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [universeData, planetData]);
 
   return (
     <MapModeContext.Provider value={{
       activeMode,
       toggleMode,
-      existingGateways,
+      network, networkFailed,
       gatewayData,
       candidateList,
       setGatewayData,

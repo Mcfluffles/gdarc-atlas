@@ -47,7 +47,7 @@ async function verify(port, tree) {
     if (!encoding) return body;
     assert.match(headers.vary, /Accept-Encoding/i, path);
     const decoded = encoding === 'gzip' ? gunzipSync(body) : zstdDecompressSync(body);
-    if (path === '/planet_data.json') {
+    if (path === '/planet_data.json' || path === '/gateways.json') {
       assert(body.length < decoded.length);
       console.log(encoding, body.length, 'bytes on wire,', decoded.length, 'decoded');
     }
@@ -83,7 +83,7 @@ async function verify(port, tree) {
     const decoded = await asset(path, type, [map, ...snapshots].includes(path) ? 'gzip' : undefined);
     assert(decoded.equals(source), 'Source mismatch: ' + path);
     if (type === 'application/json') JSON.parse(decoded);
-    if (path === '/planet_data.json') assert((await asset(path, type, 'zstd')).equals(source), path);
+    if (path === '/planet_data.json' || path === '/gateways.json') assert((await asset(path, type, 'zstd')).equals(source), path);
   }
 
   const notice = manifest.files['main.js'] + '.LICENSE.txt';

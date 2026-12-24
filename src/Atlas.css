@@ -195,3 +195,37 @@
   .territory-filter, .facility-filter { width: 100%; min-width: 0; }
 
 }
+
+/* Observed installations share the existing camera and never own lane hits. */
+.network-arc, .network-ring { fill: none; vector-effect: non-scaling-stroke; pointer-events: none; }
+.network-arc { stroke: #e9be71; stroke-width: 1.45; opacity: .82; }
+.network-arc.warning { stroke: #ff9987; stroke-dasharray: 6 4; }
+.network-arc.chosen { stroke-width: 3; opacity: 1; }
+.network-arc.dim { opacity: .21; }
+.network-ring { stroke: var(--gold); stroke-width: 2; }
+.network-marker.unlinked .network-ring { stroke-dasharray: 4 3; }
+.network-marker.chosen .network-ring { stroke: #fff6d5; stroke-width: 3; }
+.network-marker { cursor: pointer; }
+.network-hit { stroke: transparent; stroke-width: 8; vector-effect: non-scaling-stroke; fill: none; pointer-events: stroke; }
+.network-marker text { font-weight: bold; fill: #ffe0a6; stroke: var(--gd-midnight); stroke-width: .35em; paint-order: stroke; }
+.network-marker:hover .network-ring { stroke: white; }
+.network-key[open] { flex-basis: 100%; }
+.network-key div { display: flex; gap: 4px 18px; flex-wrap: wrap; color: var(--muted); text-align: left; }
+.network-key strong, .gateway-inspector h3, .gateway-inspector summary { color: var(--gold); }
+.gateway-inspector { overflow-wrap: anywhere; }
+.gateway-inspector h2 { font: bold 26px var(--gd-display); margin: 10px 0; }
+.gateway-inspector h3 { font: bold 22px var(--gd-display); margin: 14px 0 4px; }
+.gateway-inspector p { margin: 6px 0; color: var(--muted); }
+.gateway-inspector input { width: 100%; }
+.gateway-inspector .installation { display: block; text-align: left; white-space: normal; width: 100%; margin-bottom: 6px; }
+.gateway-inspector .installation span, .gateway-inspector small { display: block; }
+.gateway-inspector small { font-size: 12px; }
+.gateway-inspector .installation[aria-pressed=true] { border-color: var(--gold); background: #263c56; color: #ffe1a7; }
+.gw-warning { color: #ffad94; }
+.link-evidence { border-block: 1px solid var(--line); margin: 10px 0; padding: 10px 0; }
+.link-evidence button { margin: 6px 5px 0 0; }
+.gateway-inspector dl { font-size: 13px; margin: 8px 0; }
+.gateway-inspector dt { color: var(--muted); margin-top: 6px; }
+.gateway-inspector dd { margin: 0; font-variant-numeric: tabular-nums; }
+.gateway-inspector summary { cursor: pointer; padding-block: 10px; }
+.gateway-inspector :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

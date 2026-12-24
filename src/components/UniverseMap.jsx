@@ -1,3 +1,4 @@
+import { NetworkTools, NetworkLayer, GatewayInspector, focusGateways } from './GatewayNetwork';
 import { matchesCogc } from '../utils/snapshot';
 import React, { useEffect, useContext, useRef, useCallback, useState } from 'react';
 import Sidebar from './Sidebar';
@@ -38,7 +39,20 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   // EXCESSIVE COMMENTING: Inject `filters` array to determine if the CoGC logical toggle is actively narrowing the dataset.
   const { now, members, setMembers, searchResults, isRelativeThreshold, filters, resourceTypeFilter } = useContext(SearchContext);
   
-  const { activeMode, gatewayData, setOriginById, addPlannedGateway, resetSelection, hoveredSystemId, getFtlDistance } = useMapMode();
+  const { activeMode, network, networkFailed, gatewayData, setOriginById, addPlannedGateway, resetSelection, hoveredSystemId, getFtlDistance } = useMapMode();
+
+  const [showNetwork, setShowNetwork] = useState(false);
+  const [showLines, setShowLines] = useState(true);
+  const [inspecting, setInspecting] = useState(false);
+  const [facility, setFacility] = useState(null);
+  const [query, setQuery] = useState('');
+  const visible = showNetwork && activeMode === MAP_MODES.STANDARD;
+  const openGateway = useCallback(entry => {
+    setFacility(entry || null);
+    setInspecting(true);
+    setCollapsed(false);
+    if (entry && !isPathfindingEnabled) highlightSelectedSystem(entry.system.SystemId);
+  }, [highlightSelectedSystem, isPathfindingEnabled, setCollapsed]);
 
   const svgRef = useRef(null);
   const graphRef = useRef(null);
@@ -50,6 +64,8 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
     if (systemId === 'rect1') return;
 
     if (activeMode === MAP_MODES.STANDARD) {
+        setInspecting(false);
+        setFacility(null);
         highlightSelectedSystem(systemId);
     } 
     else if (activeMode === MAP_MODES.GATEWAY) {
@@ -268,13 +284,24 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   return (
     <div className="map-column">
       <Territories shield={shield} mapRef={graphRef} mapRenderKey={mapRenderKey}
-        standard={activeMode === MAP_MODES.STANDARD} onMembers={setMembers} onSpecial={setSpecial} onCamera={revealMap} />
+        standard={activeMode === MAP_MODES.STANDARD} onMembers={setMembers} onSpecial={setSpecial} onCamera={revealMap}>
+        <NetworkTools network={network} failed={networkFailed} enabled={showNetwork} lines={showLines}
+          toggle={setShowNetwork} toggleLines={setShowLines} browse={() => openGateway(null)} />
+      </Territories>
       <div className="map-row">
         <div id="map-container">
           <DataPointOverlay mapRef={graphRef} mapRenderKey={mapRenderKey} />
+          {visible && network && <NetworkLayer mapRef={graphRef} mapRenderKey={mapRenderKey}
+            network={network} lines={showLines} selected={facility} open={openGateway} />}
           <GatewayLayer mapRef={graphRef} mapRenderKey={mapRenderKey} />
         </div>
-        <Sidebar special={special} onFocus={entry => {
+        <Sidebar networkPanel={visible && inspecting && network &&
+          <GatewayInspector network={network} selected={facility} open={openGateway} query={query} setQuery={setQuery}
+            close={() => { setInspecting(false); setFacility(null); }}
+            focus={entries => {
+              revealMap();
+              focusGateways(graphRef.current, entries);
+            }} />} special={special} onFocus={entry => {
           revealMap();
           fit(graphRef.current, entry);
         }} members={members} isCollapsed={collapsed} setIsCollapsed={setCollapsed} />
