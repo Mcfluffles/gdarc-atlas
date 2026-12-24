@@ -1,3 +1,4 @@
+import DataStatus from './DataStatus';
 import { RouteComparison, useRoutes } from './RouteComparison';
 import { NetworkTools, NetworkLayer, GatewayInspector, focusSystems } from './GatewayNetwork';
 import { matchesCogc } from '../utils/snapshot';
@@ -47,11 +48,20 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   const [showNetwork, setShowNetwork] = useState(false);
   const [showLines, setShowLines] = useState(true);
   const [inspecting, setInspecting] = useState(false);
-  const [facility, setFacility] = useState(null);
+  const [facilityId, setFacility] = useState(null);
+  const facility = network?.byId.get(facilityId) || null;
+  const [changed, setChanged] = useState(false);
+  useEffect(() => {
+    if (facilityId && network && !facility) {
+      setFacility(null);
+      setChanged(true);
+    }
+  }, [facility, facilityId, network]);
   const [query, setQuery] = useState('');
   const visible = showNetwork && activeMode === MAP_MODES.STANDARD;
   const openGateway = useCallback(entry => {
-    setFacility(entry || null);
+    setChanged(false);
+    setFacility(entry?.GatewayId || null);
     setInspecting(true);
     setCollapsed(false);
     if (entry && !isPathfindingEnabled) highlightSelectedSystem(entry.system.SystemId);
@@ -303,6 +313,8 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
         </>}
         <NetworkTools network={network} failed={networkFailed} enabled={showNetwork} lines={showLines}
           toggle={setShowNetwork} toggleLines={setShowLines} browse={() => openGateway(null)} />
+        <DataStatus />
+        {changed && <span role="status">Selected installation removed in a snapshot update.</span>}
       </Territories>
       <div className="map-row">
         <div id="map-container">

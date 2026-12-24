@@ -1,3 +1,4 @@
+/* global globalThis */
 // The worker and the browser enforce the same publication boundary.
 import { gatewayNetwork } from './gateways.js';
 
@@ -25,7 +26,7 @@ const keysOnly = (value, keys) => requireValid(value && typeof value === 'object
   && Object.keys(value).every(k => keys.includes(k)));
 const validTime = v => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/.test(v)
   && Number.isFinite(Date.parse(v)) && new Date(v.slice(0,10)).toISOString().slice(0,10) === v.slice(0,10);
-const token = v => typeof v === 'string' && v.length > 0 && v.length <= 512;
+const token = v => typeof v === 'string' && v.trim().length > 0 && v.length <= 512;
 const natural = n => Number.isSafeInteger(n) && n >= 0;
 
 export async function digest(bytes) {
@@ -59,6 +60,7 @@ export function validateLayer(key, rows, base, now) {
           g.LinkStatus === 'ESTABLISHED' && token(g.OutgoingLink) && g.IncomingLinks.length === 1 &&
           g.IncomingLinks[0] === g.OutgoingLink));
       requireValid(numeric.every(k => g[k] == null || (Number.isFinite(g[k]) && g[k] >= 0)));
+      requireValid(g.UpgradeStatus == null || token(g.UpgradeStatus));
       requireValid(times.every(k => g[k] == null || (validTime(g[k]) && Date.parse(g[k]) <= now)));
       observed(Date.parse(g.Timestamp));
     }

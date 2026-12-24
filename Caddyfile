@@ -28,6 +28,7 @@ http://:{$PORT:8080} {
 			respond @write "{}" 405
 			reverse_proxy @public {env.SNAPSHOT_UPSTREAM} {
 				header_up -Cookie
+				header_down -Content-Type
 				header_up -Authorization
 				transport http {
 					dial_timeout 2s

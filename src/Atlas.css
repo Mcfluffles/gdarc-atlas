@@ -262,3 +262,15 @@
   .route-panel label { margin-top: 4px; }
   .route-panel h2 { margin-top: 0; }
 }
+
+.data-status[open] { flex-basis: 100%; text-align: left; color: var(--muted); padding-bottom: 6px; }
+.data-status > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 8px; margin: 6px 0; }
+.data-status section { padding: 8px; border-left: 2px solid var(--gold); background: #0a182b; line-height: 1.5; }
+.data-status strong { color: var(--gold); }
+.data-status span { display: block; }
+@media (max-width: 700px) {
+  .atlas-bar:has(.data-status[open]) { max-height: 60dvh; }
+  .data-status > div { gap: 4px; }
+  .data-status section { padding: 4px 8px; }
+  .data-status span:last-child { color: var(--gold); }
+}

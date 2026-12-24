@@ -24,7 +24,8 @@ export const freshness = (row, now) => !row ? 'Unknown' : now - row.Timestamp > 
 
 function reportedEnd(value) {
   if (value == null || /^0001-01-01T00:00:00(\.0+)?Z?$/.test(value)) return null;
-  if (!/(Z|[+-]\d\d:\d\d)$/.test(value)) return NaN;
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/.test(value) ||
+      !Number.isFinite(Date.parse(value)) || new Date(value.slice(0,10)).toISOString().slice(0,10) !== value.slice(0,10)) return NaN;
   return Date.parse(value);
 }
 

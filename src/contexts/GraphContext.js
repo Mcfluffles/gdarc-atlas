@@ -1,4 +1,5 @@
-import React, { createContext, useState, useEffect } from 'react';
+import { useSnapshots } from './useSnapshots';
+import React, { createContext, useState, useEffect, useMemo } from 'react';
 
 export const GraphContext = createContext();
 
@@ -8,9 +9,11 @@ export const GraphProvider = ({ children }) => {
   const [materials, setMaterials] = useState({});
   const [selectedSystems, setSelectedSystems] = useState([]);
   const [locationsFailed, setLocationsFailed] = useState(false);
-  const [planetData, setPlanetData] = useState({});
-  const [universeData, setUniverseData] = useState({});
-  const [populationData, setPopulationData] = useState({});
+  const [planets, setPlanets] = useState([]);
+  const [systems, setSystems] = useState([]);
+  const [population, setPopulation] = useState(null);
+  const universeData = useMemo(() => Object.groupBy(systems,s => s.SystemId),[systems]);
+  const snapshots = useSnapshots(systems,planets,population);
 
   useEffect(() => {
     console.log('Fetching graph data');
@@ -39,15 +42,8 @@ export const GraphProvider = ({ children }) => {
     fetch(`${process.env.PUBLIC_URL}/prun_universe_data.json`)
       .then(response => response.json())
       .then(data => {
-        // Group planets by SystemId
-        const groupedUniverseData = data.reduce((acc, system) => {
-          if (!acc[system.SystemId]) {
-            acc[system.SystemId] = [];
-          }
-          acc[system.SystemId].push(system);
-          return acc;
-        }, {});
-        setUniverseData(groupedUniverseData);
+        if (!Array.isArray(data) || !data.length) throw Error('Empty location data');
+        setSystems(data);
       })
       .catch(error => {
         setLocationsFailed(true);
@@ -58,15 +54,8 @@ export const GraphProvider = ({ children }) => {
     fetch(`${process.env.PUBLIC_URL}/planet_data.json`)
       .then(response => response.json())
       .then(data => {
-        // Group planets by SystemId
-        const groupedPlanetData = data.reduce((acc, planet) => {
-          if (!acc[planet.SystemId]) {
-            acc[planet.SystemId] = [];
-          }
-          acc[planet.SystemId].push(planet);
-          return acc;
-        }, {});
-        setPlanetData(groupedPlanetData);
+        if (!Array.isArray(data) || !data.length) throw Error('Empty location data');
+        setPlanets(data);
       })
       .catch(error => {
         setLocationsFailed(true);
@@ -77,7 +66,7 @@ export const GraphProvider = ({ children }) => {
     fetch(`${process.env.PUBLIC_URL}/population_data.json`)
       .then(response => response.json())
       .then(data => {
-        setPopulationData(data);
+        setPopulation(data);
       })
       .catch(error => {
         console.warn('Population data not loaded or file missing', error);
@@ -96,9 +85,8 @@ export const GraphProvider = ({ children }) => {
         setSelectedSystems,
         graphError,
         locationsFailed,
-        planetData,
         universeData,
-        populationData
+        ...snapshots
       }}
     >
       {children}

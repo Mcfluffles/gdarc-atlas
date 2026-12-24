@@ -46,6 +46,7 @@ export const SearchProvider = ({ children }) => {
   const [plotsData, setPlotsData] = useState({});
   const [unifiedSearchTerm, setUnifiedSearchTerm] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const searched = useRef(false);
   const lastQueryRef = useRef({ text: '', category: 'General' });
   // EXCESSIVE COMMENTING: Caches full FIO company payloads (keyed by upper-cased code) so the autocomplete fetch and the executed company search never hit the network twice for the same corporation.
   const fioCompanyCacheRef = useRef(new Map());
@@ -408,6 +409,7 @@ export const SearchProvider = ({ children }) => {
 
   const executeUnifiedSearch = useCallback(async (option, reapply = false) => {
     const version = ++queryVersion.current;
+    searched.current = true;
     lastQueryRef.current = option;
     clearHighlights();
     
@@ -439,6 +441,7 @@ export const SearchProvider = ({ children }) => {
     setSearchMaterialConcentrationMineral([]);
 
     // EXCESSIVE COMMENTING: Return to the same blank state as initial page load — drop the active query and wipe all highlights, rather than running a General search that would re-highlight the entire filtered universe.
+    searched.current = false;
     lastQueryRef.current = { text: '', category: 'General' };
     setSearchResults([]);
     setIsCompanySearch(false);
@@ -452,23 +455,23 @@ export const SearchProvider = ({ children }) => {
 
   // Only scoped searches depend on the map join. Wait for planet data
   // without losing edits made during startup or a pending debounce.
-  const snapshot = JSON.stringify({ clock: filters.cogcProgram.length ? now : null, filters, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
+  const snapshot = JSON.stringify({ clock: filters.cogcProgram.length ? now : null, filters: { ...filters, includeSchedule: filters.cogcProgram.length ? filters.includeSchedule : undefined }, resourceThreshold, isRelativeThreshold, resourceTypeFilter });
   const scope = filters.territory === 'all' ? null : members;
-  const prevFilterSnapshotRef = useRef({ snapshot, scope });
+  const prevFilterSnapshotRef = useRef({ snapshot, scope, planetData });
 
   useEffect(() => {
     const previous = prevFilterSnapshotRef.current;
     if (!previous) {
       // Clear establishes a blank baseline, even if other filters remain.
-      prevFilterSnapshotRef.current = { snapshot, scope };
+      prevFilterSnapshotRef.current = { snapshot, scope, planetData };
       return;
     }
-    if (previous.snapshot === snapshot && previous.scope === scope && filterTimer.current === null) return;
+    if ((previous.planetData === planetData || !searched.current) && previous.snapshot === snapshot && previous.scope === scope && filterTimer.current === null) return;
     if (!Object.keys(planetData).length) return;
     ++queryVersion.current;
     filterTimer.current = setTimeout(() => {
       filterTimer.current = null;
-      prevFilterSnapshotRef.current = { snapshot, scope };
+      prevFilterSnapshotRef.current = { snapshot, scope, planetData };
       executeUnifiedSearch(lastQueryRef.current, true);
     }, 100);
     return () => clearTimeout(filterTimer.current);

@@ -1,4 +1,4 @@
-import { useContext, useMemo } from 'react';
+import { useContext, useMemo, useEffect, useRef, useState } from 'react';
 import { GraphContext } from '../contexts/GraphContext';
 import { SelectionContext } from '../contexts/SelectionContext';
 import { useMapMode, MAP_MODES } from '../contexts/MapModeContext';
@@ -51,10 +51,20 @@ function Totals({ route, title }) {
 }
 
 export function RouteComparison({ routes, focus }) {
-  const { universeData } = useContext(GraphContext);
+  const { universeData, snapshots } = useContext(GraphContext);
+  const status = snapshots?.status.gateways;
   const { network } = useMapMode();
   const { pathfindingSelection: endpoints, volume, dispatch } = useContext(SelectionContext);
   const { selected, conventional, assisted, savings, invalid, size, problem, ready, eligible } = routes;
+  const previous = useRef();
+  const [changed,setChanged] = useState(false);
+  useEffect(() => {
+    const legs = assisted?.legs.map(l => l.board?.GatewayId || l.from).join(',');
+    const last = previous.current;
+    if (last?.endpoints !== endpoints || last.size !== size) setChanged(false);
+    else if (last.network !== network && last.legs !== legs) setChanged(true);
+    previous.current = { endpoints, size, network, legs };
+  }, [assisted, endpoints, size, network]);
   const distinct = assisted?.crossings > 0;
   const systems = useMemo(() => Object.values(universeData).map(([s]) => s)
     .sort((a, b) => a.NaturalId.localeCompare(b.NaturalId)), [universeData]);
@@ -82,6 +92,9 @@ export function RouteComparison({ routes, focus }) {
     <p id="fit-note">{invalid ? 'Enter a finite, positive volume in m³.' :
       size === null ? 'Ship fit unchecked.' : 'Conservative fit · both ends must report a limit ≥ your volume.'}</p>
     <div aria-live="polite">
+      {changed && <p>Gateway availability changed. Route recalculated.</p>}
+      {status && (status.stale || status.source === 'Last good') &&
+        <p>Using {status.stale ? 'stale' : 'last good'} Gateway data. Verify crossings in game.</p>}
       {problem && <p>{problem}</p>}
       {complete && ready && !conventional && <p>No conventional route.</p>}
       {complete && ready && !assisted && !invalid && network && <p>No reachable route with Gateways allowed.</p>}

@@ -262,7 +262,7 @@ const Sidebar = ({ panelTitle = "System details", networkPanel, members, special
     return (
       <>
         {sortedPlanets && sortedPlanets.map((planet) => {
-          const activeCogc = (planet.HasChamberOfCommerce || planet.COGCPrograms?.length) && resolveCogc(planet, now);
+          const activeCogc = (planet.HasChamberOfCommerce || planet.COGCPrograms?.length > 0) && resolveCogc(planet, now);
           const match = searchResults.find(result =>
             result.systemId === selectedSystem && planetCode(result) === planet.PlanetNaturalId);
           const shouldHighlightCard = isCardHighlighted(planet, match);
