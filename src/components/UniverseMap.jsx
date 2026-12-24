@@ -1,3 +1,4 @@
+import DataStatus from './DataStatus';
 import { RouteComparison, useRoutes } from './RouteComparison';
 import { NetworkTools, NetworkLayer, GatewayInspector, focusSystems } from './GatewayNetwork';
 import { matchesCogc } from '../utils/snapshot';
@@ -47,11 +48,20 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
   const [showNetwork, setShowNetwork] = useState(false);
   const [showLines, setShowLines] = useState(true);
   const [inspecting, setInspecting] = useState(false);
-  const [facility, setFacility] = useState(null);
+  const [facilityId, setFacility] = useState(null);
+  const facility = network?.byId.get(facilityId) || null;
+  const [changed, setChanged] = useState(false);
+  useEffect(() => {
+    if (facilityId && network && !facility) {
+      setFacility(null);
+      setChanged(true);
+    }
+  }, [facility, facilityId, network]);
   const [query, setQuery] = useState('');
   const visible = showNetwork && activeMode === MAP_MODES.STANDARD;
   const openGateway = useCallback(entry => {
-    setFacility(entry || null);
+    setChanged(false);
+    setFacility(entry?.GatewayId || null);
     setInspecting(true);
     setCollapsed(false);
     if (entry && !isPathfindingEnabled) highlightSelectedSystem(entry.system.SystemId);
@@ -187,12 +197,12 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
           activeMode,
           gatewayData,
           universeData,
-          resourceTypeFilter, now, planetData
+          resourceTypeFilter, now, planetData, filters.includeSchedule
       );
       attachClickEvents(graphRef.current.g);
       return clearHover;
     }
-  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter, now, planetData]);
+  }, [mapRenderKey, searchResults, materials, isRelativeThreshold, selectedProgramValue, activeMode, gatewayData, attachClickEvents, universeData, resourceTypeFilter, now, planetData, filters.includeSchedule]);
 
   useEffect(() => {
     if (!graphRef.current || !universeData) return;
@@ -253,7 +263,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
       const systemId = d3.select(this).attr('id');
       const planets = planetData[systemId];
 
-      if (planets?.some(planet => matchesCogc(planet, selectedProgramValue, now))) {
+      if (planets?.some(planet => matchesCogc(planet, selectedProgramValue, now, filters.includeSchedule))) {
         rect.classed('cogc-overlay', true);
         const x = parseFloat(rect.attr('x'));
         const y = parseFloat(rect.attr('y'));
@@ -265,6 +275,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
 
         const overlayRect = g.append('rect')
           .attr('class', 'cogc-overlay-rect')
+          .attr('stroke-dasharray', planets.some(p => matchesCogc(p, selectedProgramValue, now)) ? null : '4 3')
           .attr('x', x - scaleUp/2)
           .attr('y', y - scaleUp/2)
           .attr('width', width + scaleUp)
@@ -280,7 +291,7 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
         rect.property('cogcOverlayRect', null);
       }
     });
-  }, [overlayProgram, planetData, selectedProgramValue, isCogcFilterActive, now]); // EXCESSIVE COMMENTING: Bound the exclusivity boolean into the dependency array.
+  }, [overlayProgram, planetData, selectedProgramValue, isCogcFilterActive, now, filters.includeSchedule]); // EXCESSIVE COMMENTING: Bound the exclusivity boolean into the dependency array.
 
   useEffect(() => {
     applyCogcOverlay();
@@ -302,6 +313,8 @@ const UniverseMap = React.memo(({ shield, collapsed, setCollapsed }) => {
         </>}
         <NetworkTools network={network} failed={networkFailed} enabled={showNetwork} lines={showLines}
           toggle={setShowNetwork} toggleLines={setShowLines} browse={() => openGateway(null)} />
+        <DataStatus />
+        {changed && <span role="status">Selected installation removed in a snapshot update.</span>}
       </Territories>
       <div className="map-row">
         <div id="map-container">

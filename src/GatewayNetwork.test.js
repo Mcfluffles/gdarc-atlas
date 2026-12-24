@@ -1,3 +1,4 @@
+import { useSnapshots } from './contexts/useSnapshots';
 import * as d3 from 'd3';
 import React, { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -59,12 +60,16 @@ function Controls() {
   </>;
 }
 
+function NetworkHarness() {
+  const snapshots = useSnapshots(systems, planets, null);
+  return <GraphContext.Provider value={{ ...graph, ...snapshots }}><MapModeProvider><Controls /></MapModeProvider></GraphContext.Provider>;
+}
 const saved = global.fetch;
 afterEach(() => { global.fetch = saved; });
 
 test.each([true, false])('network toggle, planning restoration and optional fetch success=%s', async ok => {
   global.fetch = jest.fn(async () => ({ ok, json: async () => fixture }));
-  render(<GraphContext.Provider value={graph}><MapModeProvider><Controls /></MapModeProvider></GraphContext.Provider>);
+  render(<NetworkHarness />);
   expect(screen.getByLabelText('Gateway network')).not.toBeChecked();
   fireEvent.click(screen.getByLabelText('Gateway network'));
   const label = ok ? 'Installations (5)' : 'Gateway network unavailable';

@@ -1,4 +1,3 @@
-import { gatewayNetwork } from '../utils/gateways';
 import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { GraphContext } from './GraphContext';
 import { calculate3DDistance } from '../utils/distanceUtils';
@@ -17,11 +16,9 @@ export const GATEWAY_STRATEGIES = {
 const MapModeContext = createContext();
 
 export const MapModeProvider = ({ children }) => {
-  const { universeData, planetData, graph, locationsFailed } = useContext(GraphContext);
+  const { universeData, network, networkFailed, graph, locationsFailed } = useContext(GraphContext);
 
   const [activeMode, setActiveMode] = useState(MAP_MODES.STANDARD);
-  const [network, setNetwork] = useState(null);
-  const [networkFailed, setNetworkFailed] = useState(false);
   const [hoveredSystemId, setHoveredSystemId] = useState(null);
 
   const [gatewayData, setGatewayData] = useState({
@@ -214,29 +211,6 @@ export const MapModeProvider = ({ children }) => {
       plannedGateways: [] 
     }));
   }, []);
-
-  useEffect(() => {
-    if (!Object.keys(universeData || {}).length || !Object.keys(planetData || {}).length) return;
-    let cancelled = false;
-    fetch(`${process.env.PUBLIC_URL}/gateways.json`)
-      .then(response => {
-        if (!response.ok) throw Error('Gateway snapshot unavailable');
-        return response.json();
-      })
-      .then(rows => {
-        if (cancelled) return;
-        const result = gatewayNetwork(rows, Object.values(universeData).flat(), Object.values(planetData).flat());
-        setNetwork(result);
-        setNetworkFailed(false);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setNetwork(null);
-          setNetworkFailed(true);
-        }
-      });
-    return () => { cancelled = true; };
-  }, [universeData, planetData]);
 
   return (
     <MapModeContext.Provider value={{

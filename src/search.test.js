@@ -1,3 +1,4 @@
+import { useSnapshots } from "./contexts/useSnapshots";
 import fs from 'fs';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as d3 from 'd3';
@@ -62,6 +63,13 @@ const click = name => fireEvent.click(button(name));
 const highlights = () => d3.selectAll('.search-highlight').nodes().map(n => n.id);
 const tick = () => act(async () => { jest.advanceTimersByTime(150); });
 
+function ControlsWithSnapshots({ data }) {
+  const snapshots = useSnapshots(Object.values(data.universeData).flat(), Object.values(data.planetData).flat(), null);
+  return <GraphContext.Provider value={{ ...data, network:snapshots.network }}>
+    <MapModeProvider><StandardControls /></MapModeProvider>
+  </GraphContext.Provider>;
+}
+
 async function mount(data = graph, controls = false) {
   let current;
   render(
@@ -71,7 +79,7 @@ async function mount(data = graph, controls = false) {
         {controls && <SelectionContext.Provider value={{}}>
           <CogcOverlayProvider>
             <DataPointContext.Provider value={{}}>
-              <MapModeProvider><StandardControls /></MapModeProvider>
+              <ControlsWithSnapshots data={data} />
             </DataPointContext.Provider>
           </CogcOverlayProvider>
         </SelectionContext.Provider>}
@@ -340,10 +348,13 @@ test('program filtering expires without data reload and leaves general chambers 
   const row = planet('OF-259a', { HasChamberOfCommerce: true, CurrentCOGCProgram: 'A',
     CurrentCOGCProgramEndTime: new Date(end).toISOString(),
     COGCPrograms: Object.freeze([{ ProgramType: 'A', StartEpochMs: end - 2000, EndEpochMs: end }]) });
-  const app = await mount({ ...graph, planetData: { west: [row, { ...row, PlanetNaturalId: 'OF-259b', CurrentCOGCProgram: null }] } });
+  const app = await mount({ ...graph, planetData: { west: [row, { ...row, PlanetNaturalId: 'OF-259b', CurrentCOGCProgram: null, CurrentCOGCProgramEndTime: null }] } });
   app.filter({ cogcProgram: ['A'] });
   await app.run('Trinity');
   expect(app.state().searchResults.map(planetCode)).toEqual(['OF-259a']);
+  app.filter({ cogcProgram: ['A'], includeSchedule: true });
+  await tick();
+  expect(app.state().searchResults).toHaveLength(2);
   const calls = global.fetch.mock.calls.length;
   await act(async () => jest.advanceTimersByTime(1100));
   await tick();
