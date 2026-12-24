@@ -4,3 +4,4 @@ build
 project_code_export.txt
 /.idea
 /tools/
+/.atlas-review/

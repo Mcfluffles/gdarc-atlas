@@ -54,6 +54,116 @@ screens use the edge tab for system details or Gateway results. Escape
 dismisses the active panel. [Desktop and phone captures](docs/gdds-05/)
 use the offline College fixture.
 
+## Inspect FNAR v1 data manually (08A)
+
+From the Git checkout, use Node 24.22.3 and npm 11. The importer uses Node built-ins.
+It has no publication step, scheduler or web application dependency. Start with
+the small synthetic input and matching baseline under `tests/atlas-data/`.
+
+```sh
+npm ci
+npm run atlas:test
+npm run atlas:inspect -- --fixture tests/atlas-data/sample.json --as-of 2026-12-24T04:25:00Z --out .atlas-review/sample
+```
+
+Read `.atlas-review/sample/report.md` first. The examples mix invented identifiers
+and measurements with historical test cases. Fixture mode does no fetching. To
+inspect the separate, reduced investigation sample, use the following command
+with the kit extracted in the current directory or change the fixture path.
+
+```sh
+npm run atlas:inspect -- --fixture reference/fnar-sample.json --repository-slice --as-of 2026-12-24T04:25:00Z --out .atlas-review/reduced
+```
+
+This fixture-only flag compares against matching bundled IDs and the graph induced
+by the included systems. It suppresses removals outside the slice. Missing build
+materials can prevent carry-forward on this deliberately narrow input. Neither
+fixture is evidence of global coverage.
+
+For a full comparison with the read-only working-tree snapshots, run
+
+```sh
+npm run atlas:inspect -- --live --out .atlas-review/live
+```
+
+Use a clean checkout. The manifest records HEAD and hashes the actual files read.
+Live mode makes anonymous GETs to [FNAR v1](https://api.fnar.net/swagger/v1/swagger.json)
+using the fixed [endpoint list](scripts/atlas-data/source.mjs). No cookies, tokens,
+company lookup, per-planet requests or redirects. Each successful response is
+read once, in sequence. The planet and population queries run separately.
+Decoded limits are 96 MiB for planets, 160 MiB for population and 16 MiB each
+otherwise. Allow enough heap for parsed JSON as well as the byte buffers. The
+120-second timeout applies per attempt. Network failures and HTTP 408, 429, 500,
+502, 503 and 504 get at most two retries. A Retry-After longer than 30 seconds
+stops the run. No response bodies are archived.
+
+### How to review a run
+
+Use a **new** direct child of `.atlas-review/` each time. Start the name with an
+ASCII letter or digit and use only letters, digits, hyphens and underscores
+(maximum 80 characters). Absolute paths, traversal, symlinks and existing runs
+are rejected. Only after validation does the importer write a temporary directory
+and rename it into place. A failed write removes the pending directory. To
+clean up, delete only your chosen run directory, for example
+`.atlas-review/sample/`. After an interrupted process, remove its orphaned
+`.pending-*` directory only after confirming the process has stopped.
+
+- Exit 0 means inspection finished. **No status permits promotion.**
+  `ready-for-review` means the checks found no blocking incompatibility.
+  `needs-investigation` records unresolved decisions per layer.
+- Invalid runs exit nonzero with an error on stderr and no finalized output.
+  Examples include malformed responses, corrupt baseline joins, duplicate IDs,
+  invalid dates, future workforce reports, unresolved endpoints and missing
+  assigned systems. Losing more than 10% of baseline IDs in any compared layer
+  fails even when additions mask the loss. Smaller removals are held for review.
+  A live run also fails above 10% unknown inclusive counts.
+- `manifest.json` records fixture provenance or retrieval times, row counts,
+  SHA-256 digests, comparison time, keys and blockers. `--as-of` takes an ISO
+  timestamp with a time zone and defaults to run start. It evaluates age and
+  programs, not a historical API query. Observation buckets distinguish future,
+  up to 7 days, over 7 through 30 days, older and undated values.
+- `comparison.json` holds IDs, old/new changes, field coverage and full exception
+  lists. Markdown limits lists to ten examples. Measurement differences that
+  round to the same IEEE binary32 value as the legacy coordinates, stellar
+  values, environment or deposit factors are recorded separately. Candidates
+  keep source precision. Precision-only rows take precedence over timestamp-only
+  rows. Added fields without a legacy equivalent are reviewed separately.
+- The eight sorted JSON arrays are review projections, **not drop-in public
+  files**. Retrieval metadata lives outside them. Missing fields, explicit
+  nulls, zero and false have different meanings. Raw histories of workforce
+  reports, COGC votes, personnel and contractor details are excluded.
+
+### Layer mappings and holds for 08B
+
+| File | Key and interpretation |
+| --- | --- |
+| systems.json | SystemId, NaturalId, sector, name, type and coordinates. Connections become ConnectingId objects. Compare directed references and unordered ordinary endpoints against graph_data.json. Asymmetry or topology drift blocks review of the affected layers. Preserve the existing SVG, weights, political assignments and prior names for alias review. |
+| stars.json | Join by SystemId and verify natural code and sector. Read stellar mass and luminosity from stars and map systems.MeteroidDensity to MeteoroidDensity. |
+| categories.json and materials.json | Resolve MaterialCategoryId to CategoryId and CategoryName. Compare ores, gases, liquids and minerals used by search. |
+| planets.json | Reverse PlanetIds to exactly one SystemId per PlanetId. NaturalId and Name become PlanetNaturalId and PlanetName. Compare gravity, pressure, temperature, surface, fertility and all five facility flags. Resource Type and Concentration become ResourceType and Factor with no percentage or phase scaling. |
+| population.json | Key by planet code after the PlanetId join. Retain the greatest ReportTimestamp, epoch milliseconds, simulation period, grace flag and five workforce tiers. A missing report produces no population row. A regression retains the newer verified baseline with provenance. |
+| sites.json | PlanetId, total Plots and inclusive Count. Compare to total_plots_cache.json and list the old plots_data.json availability separately. Missing counts stay unknown. Count above capacity is an exception. Do not infer free plots or change Available without game validation. |
+| gateways.json | GatewayId identifies an installation. Resolve LocationNaturalId as an exact planet or system. Preserve co-located and unlinked facilities, construction, upkeep, technical limits and upgrade status. Only OutgoingLink names a directed target. Check incoming references and status. Deduplicate pairs by installation IDs only in summaries. |
+
+Missing BuildRequirements can use only the same verified planet, parent, code
+and matching material IDs and tickers. RequirementsSource documents each decision.
+Without a match, leave the tier unavailable. Never substitute an empty list.
+COGC Type, StartTime and EndTime map to ProgramType, StartEpochMs and EndEpochMs.
+Keep the reported current field, complete intervals and active intervals
+(start inclusive, end exclusive) separate. The minimum-date sentinel means no
+stated end. Compare the Atlas second-newest heuristic on both the old history
+and candidate history. Resolve overlaps and inconsistencies before adapting
+filters, map overlays and the inspector.
+
+Workforce follows `public/update_population.py`. For each tier, floor the
+nonnegative previous population times the unemployment rate, then add the
+population difference and subtract reported open jobs. Positive balance is
+unemployment, negative balance is unmet jobs. Population uses NextPopulation.
+Keep source report time distinct from retrieval time. A latest report older
+than 30 days warrants review. MapModeContext currently skips rows without
+OutgoingLink. An established link alone cannot establish operational readiness,
+and installation names never create graph edges.
+
 ## Production image
 
 From the repository root with Docker and Node 24, run the HTTP checks with
