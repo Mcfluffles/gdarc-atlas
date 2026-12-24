@@ -1,0 +1,336 @@
+{
+  "systems": [
+    {
+      "SystemId": "s0",
+      "NaturalId": "SL-132",
+      "Name": "SL-132",
+      "SectorId": "sector-0",
+      "SubSectorId": "sub-0",
+      "PositionX": 0,
+      "PositionY": 0,
+      "PositionZ": 42,
+      "Type": "M",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "Connections": [
+        {
+          "ConnectingId": "s1"
+        }
+      ]
+    },
+    {
+      "SystemId": "s1",
+      "NaturalId": "HM-301",
+      "Name": "Cadia",
+      "SectorId": "sector-1",
+      "SubSectorId": "sub-1",
+      "PositionX": 1,
+      "PositionY": 2,
+      "PositionZ": 42,
+      "Type": "M",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "Connections": [
+        {
+          "ConnectingId": "s0"
+        },
+        {
+          "ConnectingId": "s2"
+        }
+      ]
+    },
+    {
+      "SystemId": "s2",
+      "NaturalId": "UV-351",
+      "Name": "Katoa",
+      "SectorId": "sector-2",
+      "SubSectorId": "sub-2",
+      "PositionX": 2,
+      "PositionY": 4,
+      "PositionZ": 42,
+      "Type": "M",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "Connections": [
+        {
+          "ConnectingId": "s1"
+        }
+      ]
+    }
+  ],
+  "stars": [
+    {
+      "SystemId": "s0",
+      "NaturalId": "SL-132",
+      "SectorId": "sector-0",
+      "Luminosity": 0.2,
+      "Mass": 5e+29,
+      "MassSol": 0.25,
+      "MeteoroidDensity": 1.5,
+      "Timestamp": "2026-01-01T00:00:00Z"
+    },
+    {
+      "SystemId": "s1",
+      "NaturalId": "HM-301",
+      "SectorId": "sector-1",
+      "Luminosity": 0.2,
+      "Mass": 5e+29,
+      "MassSol": 0.25,
+      "MeteoroidDensity": 1.5,
+      "Timestamp": "2026-01-01T00:00:00Z"
+    },
+    {
+      "SystemId": "s2",
+      "NaturalId": "UV-351",
+      "SectorId": "sector-2",
+      "Luminosity": 0.2,
+      "Mass": 5e+29,
+      "MassSol": 0.25,
+      "MeteoroidDensity": 1.5,
+      "Timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "graph": {
+    "edges": [
+      {
+        "start": "s1",
+        "end": "s0",
+        "distance": 2
+      },
+      {
+        "start": "s1",
+        "end": "s2",
+        "distance": 3
+      }
+    ]
+  },
+  "duchies": {
+    "example": {
+      "name": "Sample",
+      "sectors": {
+        "SL": [
+          "SL-132"
+        ]
+      }
+    }
+  },
+  "special": [],
+  "materials": [
+    {
+      "MaterialId": "m0",
+      "Name": "sample0",
+      "Ticker": "ALO",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "CategoryId": "c0",
+      "CategoryName": "ores"
+    },
+    {
+      "MaterialId": "m1",
+      "Name": "sample1",
+      "Ticker": "HE3",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "CategoryId": "c1",
+      "CategoryName": "gases"
+    },
+    {
+      "MaterialId": "m2",
+      "Name": "sample2",
+      "Ticker": "H2O",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "CategoryId": "c2",
+      "CategoryName": "liquids"
+    },
+    {
+      "MaterialId": "m3",
+      "Name": "sample3",
+      "Ticker": "LST",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "CategoryId": "c3",
+      "CategoryName": "minerals"
+    }
+  ],
+  "planets": [
+    {
+      "PlanetId": "p0",
+      "Gravity": 1,
+      "Temperature": 22,
+      "Pressure": 1,
+      "Surface": true,
+      "Fertility": -1,
+      "HasWarehouse": false,
+      "HasShipyard": false,
+      "HasChamberOfCommerce": false,
+      "HasAdministrationCenter": false,
+      "HasLocalMarket": false,
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "COGCPrograms": [],
+      "PlanetNaturalId": "SL-132a",
+      "PlanetName": "Luminary",
+      "SystemId": "s0",
+      "Resources": [
+        {
+          "MaterialId": "m0",
+          "ResourceType": "MINERAL",
+          "Factor": 0.125
+        },
+        {
+          "MaterialId": "m1",
+          "ResourceType": "GASEOUS",
+          "Factor": 0.125
+        }
+      ],
+      "BuildRequirements": [
+        {
+          "MaterialId": "m0",
+          "MaterialTicker": "ALO",
+          "MaterialAmount": 4
+        }
+      ]
+    },
+    {
+      "PlanetId": "p1",
+      "Gravity": 1,
+      "Temperature": 22,
+      "Pressure": 1,
+      "Surface": true,
+      "Fertility": -1,
+      "HasWarehouse": false,
+      "HasShipyard": false,
+      "HasChamberOfCommerce": true,
+      "HasAdministrationCenter": false,
+      "HasLocalMarket": false,
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "COGCPrograms": [],
+      "PlanetNaturalId": "HM-301b",
+      "PlanetName": "Cadia",
+      "SystemId": "s1",
+      "Resources": [
+        {
+          "MaterialId": "m1",
+          "ResourceType": "GASEOUS",
+          "Factor": 0.125
+        },
+        {
+          "MaterialId": "m2",
+          "ResourceType": "LIQUID",
+          "Factor": 0.125
+        }
+      ],
+      "BuildRequirements": [
+        {
+          "MaterialId": "m0",
+          "MaterialTicker": "ALO",
+          "MaterialAmount": 4
+        }
+      ]
+    },
+    {
+      "PlanetId": "p2",
+      "Gravity": 1,
+      "Temperature": 22,
+      "Pressure": 1,
+      "Surface": true,
+      "Fertility": -1,
+      "HasWarehouse": false,
+      "HasShipyard": true,
+      "HasChamberOfCommerce": false,
+      "HasAdministrationCenter": false,
+      "HasLocalMarket": false,
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "COGCPrograms": [],
+      "PlanetNaturalId": "UV-351a",
+      "PlanetName": "Katoa",
+      "SystemId": "s2",
+      "Resources": [
+        {
+          "MaterialId": "m2",
+          "ResourceType": "LIQUID",
+          "Factor": 0.125
+        },
+        {
+          "MaterialId": "m3",
+          "ResourceType": "MINERAL",
+          "Factor": 0.125
+        }
+      ],
+      "BuildRequirements": [
+        {
+          "MaterialId": "m0",
+          "MaterialTicker": "ALO",
+          "MaterialAmount": 4
+        }
+      ]
+    }
+  ],
+  "population": {
+    "HM-301b": {
+      "PlanetName": "Cadia",
+      "PlanetNaturalId": "HM-301b",
+      "Timestamp": 1767225600000,
+      "ExplorersGrace": false,
+      "Workforce": {
+        "Pioneer": {
+          "Population": 5,
+          "Unemployed": 0,
+          "OpenJobs": 1
+        },
+        "Settler": {
+          "Population": 5,
+          "Unemployed": 0,
+          "OpenJobs": 1
+        },
+        "Technician": {
+          "Population": 5,
+          "Unemployed": 0,
+          "OpenJobs": 1
+        },
+        "Engineer": {
+          "Population": 5,
+          "Unemployed": 0,
+          "OpenJobs": 1
+        },
+        "Scientist": {
+          "Population": 5,
+          "Unemployed": 0,
+          "OpenJobs": 1
+        }
+      }
+    }
+  },
+  "cache": {
+    "UV-351a": 387
+  },
+  "available": {
+    "UV-351a": 0,
+    "SL-132a": 1
+  },
+  "gateways": [
+    {
+      "GatewayId": "g0",
+      "NaturalId": "GTW-CJE-088",
+      "Name": "Cadia -> Katoa",
+      "LocationNaturalId": "HM-301b",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "OperationalState": "OPERATIONAL",
+      "UpgradeStatus": null,
+      "LinkStatus": "UNLINKED",
+      "OutgoingLink": null,
+      "IncomingLinks": [],
+      "JumpsPerDay": 250,
+      "MaxShipVolume": 3000,
+      "LinkingRadius": 20
+    },
+    {
+      "GatewayId": "g1",
+      "NaturalId": "GTW-ZIM-253",
+      "Name": "Katoa -> Cadia",
+      "LocationNaturalId": "UV-351a",
+      "Timestamp": "2026-01-01T00:00:00Z",
+      "OperationalState": "OPERATIONAL",
+      "UpgradeStatus": null,
+      "LinkStatus": "UNLINKED",
+      "OutgoingLink": null,
+      "IncomingLinks": [],
+      "JumpsPerDay": 250,
+      "MaxShipVolume": 3000,
+      "LinkingRadius": 20
+    }
+  ]
+}
