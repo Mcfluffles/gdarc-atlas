@@ -200,7 +200,7 @@ export function summarize(row, code) {
   };
 }
 
-function workforce(rows, planets, base, review, now) {
+export function workforce(rows, planets, base, review, now) {
   const bulk = index(rows, 'PlanetId', 'population');
   const result = new Map(), ids = new Set();
   for (const row of bulk.values()) {

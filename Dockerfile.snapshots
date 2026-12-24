@@ -1,0 +1,8 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY scripts/atlas-data/ scripts/atlas-data/
+COPY src/utils/ src/utils/
+COPY public/prun_universe_data.json public/planet_data.json public/population_data.json public/gateways.json public/
+COPY worker/ worker/
+EXPOSE 9090
+CMD ["node","worker/server.mjs","serve"]

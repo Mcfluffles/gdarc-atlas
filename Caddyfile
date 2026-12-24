@@ -11,5 +11,38 @@ http://:{$PORT:8080} {
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	header ?Cache-Control "no-cache"
 
-	file_server
+	@enabled {
+		path /gateways.json
+		expression `{env.SNAPSHOT_UPSTREAM} != ""`
+	}
+	header @enabled X-Atlas-Snapshots 1
+
+	handle /atlas-snapshots/* {
+		header Content-Type application/json
+		@write not method GET HEAD
+		@public {
+			path_regexp ^/atlas-snapshots/(manifest|[a-f0-9]{64})[.]json$
+			expression `{env.SNAPSHOT_UPSTREAM} != ""`
+		}
+		route {
+			respond @write "{}" 405
+			reverse_proxy @public {env.SNAPSHOT_UPSTREAM} {
+				header_up -Cookie
+				header_up -Authorization
+				transport http {
+					dial_timeout 2s
+					response_header_timeout 5s
+					read_timeout 10s
+				}
+			}
+			respond "{}" 404
+		}
+	}
+	handle {
+		file_server
+	}
+	handle_errors 502 503 504 {
+		header Content-Type application/json
+		respond "{}" 503
+	}
 }

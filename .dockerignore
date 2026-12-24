@@ -28,3 +28,6 @@
 !public/gdds/assets/DMSans-OFL.txt
 !public/gdds/assets/DMSans400.woff
 !public/gdds/gdds-v1.css
+!Dockerfile.snapshots
+!worker/*.mjs
+!scripts/atlas-data/*.mjs
